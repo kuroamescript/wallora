@@ -41,8 +41,8 @@ DE = {
     "Length:": "Länge:",
     "Size:": "Größe:",
     "Note:": "Hinweis:",
-    "Wallpaper Engine moves this character with an animated skeleton.\nlinux-wallpaperengine can't do that yet, so it appears in its raw form.":
-        "Die Figur wird in Wallpaper Engine über ein animiertes Skelett bewegt.\nDas kann linux-wallpaperengine noch nicht – sie erscheint daher in ihrer Rohform.",
+    "Wallpaper Engine moves this character with an animated skeleton.\nThe official linux-wallpaperengine can't do that yet – with wallora-renderer it appears animated.":
+        "Die Figur wird in Wallpaper Engine über ein animiertes Skelett bewegt.\nDas offizielle linux-wallpaperengine kann das noch nicht – mit wallora-renderer erscheint sie animiert.",
     "Favorite": "Favorit",
     "Favorite ✓": "Favorit ✓",
     "Workshop": "Workshop",
@@ -83,6 +83,7 @@ DE = {
     "Saves power while a game or video runs fullscreen": "Spart Leistung, wenn ein Spiel oder Video im Vollbild läuft",
     "Language": "Sprache",
     "Applies to the whole app right away": "Gilt sofort für die ganze App",
+    "Renderer: %1": "Renderer: %1",
     "Version %1": "Version %1",
     # Backend messages
     "The wallpaper crashed – the previous one is running again.": "Das Wallpaper ist abgestürzt – das vorherige läuft wieder.",

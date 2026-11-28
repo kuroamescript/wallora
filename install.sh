@@ -48,7 +48,14 @@ python3 -c 'import PyQt6.QtQuick, sys; from PyQt6.QtCore import QT_VERSION; sys.
     echo "       Other: python3 -m pip install --user 'PyQt6>=6.9'  (if your distribution's Qt is older)" >&2
     exit 1
 }
-have linux-wallpaperengine || warn "linux-wallpaperengine was not found – Wallora needs it to show wallpapers"
+if ! have wallora-renderer; then
+    if have linux-wallpaperengine; then
+        warn "using linux-wallpaperengine; install wallora-renderer for animated characters and more fixes:"
+    else
+        warn "no renderer found – Wallora needs wallora-renderer (recommended) or linux-wallpaperengine:"
+    fi
+    warn "  https://github.com/kuroamescript/wallora-renderer/releases"
+fi
 have ffprobe || warn "ffprobe (ffmpeg) was not found – resolution and length of video wallpapers won't be shown"
 have systemctl || warn "systemd was not found – applied wallpapers won't start again after a reboot"
 

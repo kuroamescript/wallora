@@ -98,7 +98,7 @@ Item {
                 }
                 ToolTip.visible: row.warning && noteMouse.containsMouse
                 ToolTip.delay: 300
-                ToolTip.text: app.t["Wallpaper Engine moves this character with an animated skeleton.\nlinux-wallpaperengine can't do that yet, so it appears in its raw form."]
+                ToolTip.text: app.t["Wallpaper Engine moves this character with an animated skeleton.\nThe official linux-wallpaperengine can't do that yet – with wallora-renderer it appears animated."]
             }
         }
 

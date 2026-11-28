@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs linux-wallpaperengine for ONE monitor, as configured by Wallora.
+# Runs the renderer for ONE monitor, as configured by Wallora: wallora-renderer if installed, else linux-wallpaperengine.
 # Used by wallora-wallpaper@.service; the argument is the monitor name (e.g. DP-1).
 set -eu
 monitor="$1"
@@ -20,4 +20,6 @@ set --
 set -f   # $flags is split into words on purpose; never expand globs from it
 # Per-output flags (e.g. --scaling) must follow --screen-root/--bg to apply to this monitor.
 # shellcheck disable=SC2086
-exec linux-wallpaperengine "$@" --screen-root "$monitor" --bg "${workshop:+$workshop/}$wallpaper" ${flags:---silent --scaling fill}
+renderer=$(command -v wallora-renderer || command -v linux-wallpaperengine) || {
+    echo "wallora-wallpaper: neither wallora-renderer nor linux-wallpaperengine is installed" >&2; exit 1; }
+exec "$renderer" "$@" --screen-root "$monitor" --bg "${workshop:+$workshop/}$wallpaper" ${flags:---silent --scaling fill}

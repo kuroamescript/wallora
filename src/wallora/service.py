@@ -1,16 +1,23 @@
 """Live preview and safe apply for ONE monitor.
 
-Preview: stop the monitor's systemd user unit and run linux-wallpaperengine as a child process.
+Preview: stop the monitor's systemd user unit and run the renderer as a child process.
 Apply:   write the config, (re)start the unit, check it after a few seconds, roll back on failure.
 """
-import ctypes, signal, subprocess, time
+import ctypes, shutil, signal, subprocess, time
 from pathlib import Path
 
 from . import catalog, config
 
 UNIT_TEMPLATE = "wallora-wallpaper@{}.service"
+# wallora-renderer is the linux-wallpaperengine fork with fixes upstream doesn't have yet (puppet characters ...)
+RENDERERS = ("wallora-renderer", "linux-wallpaperengine")
 CHECK_SECONDS = 8
 PR_SET_PDEATHSIG = 1
+
+
+def find_renderer():
+    """The installed renderer, wallora-renderer first; the official name if neither is installed (for messages)."""
+    return next((name for name in RENDERERS if shutil.which(name)), RENDERERS[-1])
 
 
 def _systemctl(*args):
@@ -31,8 +38,9 @@ def _start_renderer(cmd):
 
 class WallpaperService:
     def __init__(self, monitor, config_path, workshop_dir, systemctl=_systemctl, start=_start_renderer,
-                 wait=time.sleep):
+                 wait=time.sleep, renderer=None):
         self.monitor, self.config_path, self.workshop_dir = monitor, Path(config_path), Path(workshop_dir)
+        self.renderer = renderer or find_renderer()
         self.unit = UNIT_TEMPLATE.format(monitor)
         self._systemctl, self._start, self._wait = systemctl, start, wait
         self._process = None
@@ -49,7 +57,7 @@ class WallpaperService:
         # Full folder path and assets dir: the renderer itself only searches the default Steam locations.
         # Per-output flags such as --scaling must come after --screen-root/--bg to apply to that output.
         assets = catalog.assets_dir(self.workshop_dir)
-        return ["linux-wallpaperengine", *(["--assets-dir", str(assets)] if assets.is_dir() else []),
+        return [self.renderer, *(["--assets-dir", str(assets)] if assets.is_dir() else []),
                 "--screen-root", self.monitor, "--bg", str(self.workshop_dir / wallpaper_id), *self._flags().split()]
 
     def _stop_process(self):

@@ -5,7 +5,9 @@ from PyQt6.QtCore import QEventLoop, QTimer, QUrl
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtQml import QQmlApplicationEngine
 
-from wallora import backend
+from unittest import mock
+
+from wallora import backend, catalog
 from wallora.backend import Backend, monitor_list
 
 QT_APP = QGuiApplication.instance() or QGuiApplication([])
@@ -233,6 +235,14 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertEqual(self.b.version, __version__)
 
     # --- delete ------------------------------------------------------------
+    def test_puppet_note_only_with_the_official_renderer(self):
+        with mock.patch.object(catalog, "pkg_has_puppet", return_value=True):
+            stock = self.make_backend(language="en", renderer="linux-wallpaperengine", cache_path=Path(self.tmp.name) / "c1.json")
+            fork = self.make_backend(language="en", renderer="wallora-renderer", cache_path=Path(self.tmp.name) / "c2.json")
+        self.assertTrue(any(w["puppet"] for w in stock.wallpapers))
+        self.assertFalse(any(w["puppet"] for w in fork.wallpapers))
+        self.assertEqual(fork.renderer, "wallora-renderer")
+
     def test_delete_blocked_for_running_wallpaper(self):
         messages = []
         self.b.message.connect(messages.append)

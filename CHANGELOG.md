@@ -6,6 +6,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Support for [wallora-renderer](https://github.com/kuroamescript/wallora-renderer), a version of linux-wallpaperengine that shows animated characters ("puppet" models) correctly. Wallora uses it automatically when it is installed and falls back to linux-wallpaperengine otherwise.
+- The settings page shows which renderer is in use.
+
+### Changed
+
+- The warning sign for animated characters only appears when the official linux-wallpaperengine is used.
+
 ### Improved
 
 - The window can now be made much smaller (down to 1200 × 675 pixels), so Wallora fits on laptop screens. On small screens the whole interface scales down instead of being cut off.

@@ -6,7 +6,7 @@ from PyQt6.QtCore import QFileSystemWatcher, QObject, QTimer, pyqtProperty, pyqt
 from PyQt6.QtGui import QGuiApplication
 
 from . import __version__, catalog, config, i18n
-from .service import WallpaperService
+from .service import WallpaperService, find_renderer
 
 WORKSHOP_URL = "https://steamcommunity.com/app/431960/workshop/"
 ITEM_URL = "https://steamcommunity.com/sharedfiles/filedetails/?id={}"
@@ -61,7 +61,7 @@ class Backend(QObject):
 
     def __init__(self, service_factory=None, workshop_dir=None, config_path=None, favorites_path=None,
                  cache_path=catalog.CACHE, seen_path=None, monitors=None, acf_path=None,
-                 settings_path=None, language=None, parent=None):
+                 settings_path=None, language=None, renderer=None, parent=None):
         super().__init__(parent)
         if None in (config_path, favorites_path, seen_path, settings_path):
             data = config.data_dir(config.config_home())   # ~/.config/wallora
@@ -80,7 +80,9 @@ class Backend(QObject):
         self._strings = i18n.strings(self._language)
 
         self._store_steam_paths()
-        factory = service_factory or (lambda m: WallpaperService(m, self._config_path, self._workshop))
+        self._renderer = renderer or find_renderer()
+        factory = service_factory or (lambda m: WallpaperService(m, self._config_path, self._workshop,
+                                                                 renderer=self._renderer))
         self._monitors = monitors if monitors is not None else monitor_list(QGuiApplication.screens())
         self._services = {m["name"]: factory(m["name"]) for m in self._monitors}
         primary = QGuiApplication.primaryScreen()
@@ -126,6 +128,7 @@ class Backend(QObject):
             e["resolution"] = (f"{e['width']} × {e['height']}" + (" (4K)" if e["is4k"] else "")) if e["width"] else "—"
             e["lengthText"] = catalog.format_length(e["length"])
             e["sizeText"] = catalog.format_size(e["size"])
+            e["puppet"] = e["puppet"] and self._renderer != "wallora-renderer"   # the fork animates them
         # New ones first (newest on top), then alphabetical as before
         raw.sort(key=lambda e: (not e["isNew"], -e["seen"] if e["isNew"] else 0))
         self._items = raw
@@ -138,6 +141,10 @@ class Backend(QObject):
     @pyqtProperty(str, constant=True)
     def version(self):
         return __version__
+
+    @pyqtProperty(str, constant=True)
+    def renderer(self):
+        return self._renderer
 
     def _config_text(self):
         return config.read_text(self._config_path)

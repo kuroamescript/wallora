@@ -2,6 +2,9 @@ import subprocess, tempfile, time, unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from unittest import mock
+
+from wallora import service
 from wallora.service import WallpaperService
 
 
@@ -77,6 +80,20 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.config.read_text(), "DP-2=1\n")
         self.assertEqual(self.systemctl.verbs()[-1], "start")
         self.assertFalse(self.service.preview_active)
+
+    def test_prefers_wallora_renderer(self):
+        installed = {"linux-wallpaperengine"}
+        with mock.patch("shutil.which", side_effect=lambda name: f"/usr/bin/{name}" if name in installed else None):
+            self.assertEqual(service.find_renderer(), "linux-wallpaperengine")
+            installed.add("wallora-renderer")
+            self.assertEqual(service.find_renderer(), "wallora-renderer")
+            installed.clear()
+            self.assertEqual(service.find_renderer(), "linux-wallpaperengine")   # error message names the usual one
+
+    def test_preview_uses_the_given_renderer(self):
+        self.service.renderer = "wallora-renderer"
+        self.service.preview("5")
+        self.assertEqual(self.commands[0][0], "wallora-renderer")
 
     def test_preview_stops_unit_once_and_replaces_process(self):
         self.service.preview("5")

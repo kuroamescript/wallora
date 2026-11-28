@@ -171,7 +171,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.leftMargin: 32
         anchors.verticalCenter: applyButton.verticalCenter
-        text: "Wallora  ·  " + app.t["Version %1"].arg(app.version)
+        text: "Wallora  ·  " + app.t["Version %1"].arg(app.version) + "  ·  " + app.t["Renderer: %1"].arg(app.renderer)
         color: Theme.muted
         font.pixelSize: 15
     }
