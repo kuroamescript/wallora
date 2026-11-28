@@ -340,6 +340,22 @@ class QmlTest(Fixture, unittest.TestCase):
         self.assertTrue(engine.rootObjects(), warnings)
         self.assertEqual(warnings, [])
 
+    def test_scales_down_on_small_screens(self):
+        from PyQt6.QtQuick import QQuickItem
+        engine, _ = self.load()
+        window = engine.rootObjects()[0]
+        self.assertLessEqual(window.property("minimumWidth"), 1200)
+        self.assertLessEqual(window.property("minimumHeight"), 675)
+        window.setWidth(1200)
+        window.setHeight(675)
+        pump(100)
+        content = window.findChild(QQuickItem, "content")
+        self.assertIsNotNone(content)
+        # The layout keeps its design size and is scaled to fill the window exactly.
+        self.assertGreaterEqual(content.width(), 1671)
+        self.assertAlmostEqual(content.width() * content.scale(), 1200, delta=1)
+        self.assertAlmostEqual(content.height() * content.scale(), 675, delta=1)
+
     def test_language_switches_live(self):
         from PyQt6.QtQuick import QQuickItem
         engine, _ = self.load()

@@ -6,6 +6,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Improved
+
+- The window can now be made much smaller (down to 1200 × 675 pixels), so Wallora fits on laptop screens. On small screens the whole interface scales down instead of being cut off.
+- Wallora opens at a size that fits your screen.
+
 ## [0.1.0] - 2026-11-28
 
 First public development release.
