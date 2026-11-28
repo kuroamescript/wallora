@@ -84,7 +84,8 @@ class Fixture:
 
         args = dict(service_factory=factory, workshop_dir=self.ws, config_path=self.config,
                     favorites_path=self.favorites, cache_path=Path(self.tmp.name) / "catalog.json",
-                    seen_path=self.seen, monitors=MONITORS, acf_path=self.acf, settings_path=self.settings)
+                    seen_path=self.seen, monitors=MONITORS, acf_path=self.acf, settings_path=self.settings,
+                    renderer="linux-wallpaperengine")   # not whatever is installed on this machine
         args.update(overrides)
         return Backend(**args)
 
@@ -195,7 +196,7 @@ class BackendTest(Fixture, unittest.TestCase):
         self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: calls.append(flags) or True
         self.b.applyOptions({"fps": 60})
         self.wait_until_idle()
-        self.assertEqual(calls, ["--silent --scaling fill --fps 60"])
+        self.assertEqual(calls, ["--silent --scaling=fill --fps=60"])
 
     # --- favorites, monitors, new items ------------------------------------
     def test_toggle_favorite_without_list_reset(self):
@@ -239,6 +240,14 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertEqual(self.b.version, __version__)
 
     # --- delete ------------------------------------------------------------
+    def test_web_wallpapers_only_with_wallora_renderer(self):
+        (self.ws / "33").mkdir()
+        (self.ws / "33/project.json").write_text(json.dumps({"title": "Web", "type": "web", "file": "index.html"}))
+        stock = self.make_backend(language="en", renderer="linux-wallpaperengine", cache_path=Path(self.tmp.name) / "w1.json")
+        fork = self.make_backend(language="en", renderer="wallora-renderer", cache_path=Path(self.tmp.name) / "w2.json")
+        self.assertNotIn("33", [w["id"] for w in stock.wallpapers])   # the official renderer crashes on them
+        self.assertEqual(next(w["type"] for w in fork.wallpapers if w["id"] == "33"), "Web")
+
     def test_puppet_note_only_with_the_official_renderer(self):
         with mock.patch.object(catalog, "pkg_has_puppet", return_value=True):
             stock = self.make_backend(language="en", renderer="linux-wallpaperengine", cache_path=Path(self.tmp.name) / "c1.json")

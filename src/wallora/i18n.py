@@ -84,6 +84,7 @@ DE = {
     "Language": "Sprache",
     "Applies to the whole app right away": "Gilt sofort für die ganze App",
     "Renderer: %1": "Renderer: %1",
+    "Web": "Web",
     "Version %1": "Version %1",
     # Backend messages
     "The wallpaper crashed – the previous one is running again.": "Das Wallpaper ist abgestürzt – das vorherige läuft wieder.",

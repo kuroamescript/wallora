@@ -5,7 +5,7 @@ from wallora.i18n import DE, strings
 
 PACKAGE = Path(__file__).resolve().parent.parent / "src/wallora"
 # Keys chosen only at runtime (badge kind, wallpaper type, screen position)
-RUNTIME_KEYS = {"NEW", "CURRENT", "Scene", "Video", "4K", "Left", "Right", "Screen"}
+RUNTIME_KEYS = {"NEW", "CURRENT", "Scene", "Video", "Web", "4K", "Left", "Right", "Screen"}
 
 
 def keys_in_code():

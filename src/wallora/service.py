@@ -70,8 +70,10 @@ class WallpaperService:
         # Full folder path and assets dir: the renderer itself only searches the default Steam locations.
         # Per-output flags such as --scaling must come after --screen-root/--bg to apply to that output.
         assets = catalog.assets_dir(self.workshop_dir)
-        return [self.renderer, *(["--assets-dir", str(assets)] if assets.is_dir() else []),
-                "--screen-root", self.monitor, "--bg", str(self.workshop_dir / wallpaper_id), *self._flags().split()]
+        # --option=value throughout: Chromium's helper processes (web wallpapers) scramble space separated values
+        return [self.renderer, *([f"--assets-dir={assets}"] if assets.is_dir() else []),
+                f"--screen-root={self.monitor}", f"--bg={self.workshop_dir / wallpaper_id}",
+                *config.normalize_flags(self._flags()).split()]
 
     def _stop_process(self):
         process, self._process = self._process, None

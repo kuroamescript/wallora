@@ -119,6 +119,13 @@ class EntriesTest(unittest.TestCase):
         item = next(x for x in entries(self.ws, self.cache) if x["title"] == "Esc")
         self.assertEqual(item["preview"], "")
 
+    def test_web_wallpapers_are_listed(self):
+        (self.ws / "13").mkdir()
+        (self.ws / "13/index.html").write_text("<html></html>")
+        (self.ws / "13/project.json").write_text(json.dumps({"title": "Page", "type": "web", "file": "index.html"}))
+        page = next(x for x in entries(self.ws, self.cache) if x["title"] == "Page")
+        self.assertEqual((page["type"], page["width"], page["puppet"]), ("Web", None, False))
+
     def test_invalid_preview_names_do_not_break_the_scan(self):
         for wallpaper_id, preview in (("10", "x\u0000.jpg"), ("11", "\ud800.jpg"), ("12", "a" * 300 + ".jpg")):
             (self.ws / wallpaper_id).mkdir()

@@ -130,6 +130,8 @@ class Backend(QObject):
     @pyqtSlot()
     def reload(self):
         raw = catalog.entries(self._workshop, self._cache_path)
+        if self._renderer != "wallora-renderer":   # the official renderer crashes on web wallpapers
+            raw = [e for e in raw if e["type"] != "Web"]
         now = time.time()
         seen = config.update_seen(self._seen_path, [e["id"] for e in raw], now)
         for e in raw:

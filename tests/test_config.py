@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest import mock
 
 from wallora.config import (DEFAULT_OPTIONS, NEW_FOR_SECONDS, data_dir, flags_to_options, get_value, load_favorites,
-                            options_to_flags, read_text, save_favorites, set_value, update_seen, write_text)
+                            normalize_flags, options_to_flags, read_text, save_favorites, set_value, update_seen, write_text)
 
 TEXT = "# x\nDP-1=1\nDP-2=2\n"
 
@@ -44,7 +44,7 @@ class ConfigFileTest(unittest.TestCase):
 
 class OptionsTest(unittest.TestCase):
     def test_defaults_match_the_renderer(self):
-        self.assertEqual(options_to_flags(DEFAULT_OPTIONS), "--silent --scaling fill")
+        self.assertEqual(options_to_flags(DEFAULT_OPTIONS), "--silent --scaling=fill")
 
     def test_broken_hand_edited_flags_fall_back_to_defaults(self):
         for flags in ("--fps", "--volume abc", "--fps -5 --scaling", "--scaling bogus"):
@@ -53,8 +53,15 @@ class OptionsTest(unittest.TestCase):
 
     def test_round_trip(self):
         options = dict(DEFAULT_OPTIONS, sound=True, volume=40, fps=60, scaling="fit", fullscreen_pause=False)
-        self.assertEqual(options_to_flags(options), "--volume 40 --scaling fit --fps 60 --no-fullscreen-pause")
+        self.assertEqual(options_to_flags(options), "--volume=40 --scaling=fit --fps=60 --no-fullscreen-pause")
         self.assertEqual(flags_to_options(options_to_flags(options)), options)
+
+    def test_old_space_separated_flags_still_work(self):
+        # configs written by Wallora 0.1/0.2
+        self.assertEqual(flags_to_options("--volume 40 --scaling fit --fps 60"),
+                         flags_to_options("--volume=40 --scaling=fit --fps=60"))
+        self.assertEqual(normalize_flags("--silent --scaling fill --fps 60"), "--silent --scaling=fill --fps=60")
+        self.assertEqual(normalize_flags("--volume=40 --no-fullscreen-pause"), "--volume=40 --no-fullscreen-pause")
         self.assertEqual(flags_to_options(None), DEFAULT_OPTIONS)
 
 

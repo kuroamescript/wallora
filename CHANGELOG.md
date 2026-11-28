@@ -6,6 +6,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Web wallpapers are listed and play with wallora-renderer 0.2 or newer.
+
+### Fixed
+
+- Options are passed to the renderer as `--option=value`, which web wallpapers need (their Chromium helper processes mixed up space separated values). Existing settings keep working.
+
 ## [0.2.0] - 2026-11-29
 
 ### Added

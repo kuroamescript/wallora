@@ -65,19 +65,34 @@ def write_text(path, text):
         temporary.unlink(missing_ok=True)
 
 
+VALUE_FLAGS = ("--volume", "--scaling", "--fps")
+
+
 def options_to_flags(options):
-    flags = ["--volume", str(options["volume"])] if options["sound"] else ["--silent"]
-    flags += ["--scaling", options["scaling"]]
+    # --option=value: the renderer's Chromium helpers (web wallpapers) scramble space separated values
+    flags = [f"--volume={options['volume']}"] if options["sound"] else ["--silent"]
+    flags.append(f"--scaling={options['scaling']}")
     if options["fps"] != DEFAULT_OPTIONS["fps"]:
-        flags += ["--fps", str(options["fps"])]
+        flags.append(f"--fps={options['fps']}")
     if not options["fullscreen_pause"]:
         flags.append("--no-fullscreen-pause")
     return " ".join(flags)
 
 
+def normalize_flags(flags):
+    """Space separated values of older configs ("--fps 60") in the --option=value form."""
+    words, result = (flags or "").split(), []
+    for word in words:
+        if result and result[-1] in VALUE_FLAGS and not word.startswith("-"):
+            result[-1] += "=" + word
+        else:
+            result.append(word)
+    return " ".join(result)
+
+
 def flags_to_options(flags):
     options = dict(DEFAULT_OPTIONS)
-    words = (flags or "").split()
+    words = [part for word in normalize_flags(flags).split() for part in word.split("=", 1)]
     for i, word in enumerate(words):
         following = words[i + 1] if i + 1 < len(words) else ""
         if word == "--silent":

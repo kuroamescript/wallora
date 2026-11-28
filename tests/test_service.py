@@ -47,7 +47,7 @@ class ServiceTest(unittest.TestCase):
         self.workshop = Path(self.tmp.name) / "steamapps/workshop/content/431960"
         self.service = WallpaperService("DP-2", self.config, self.workshop,
                                         systemctl=self.systemctl, start=start, wait=wait,
-                                        log_dir=Path(self.tmp.name) / "logs")
+                                        renderer="linux-wallpaperengine", log_dir=Path(self.tmp.name) / "logs")
 
     def tearDown(self):
         for process in self.processes:
@@ -108,7 +108,7 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.systemctl.verbs(), ["stop"])
         self.assertIsNotNone(self.processes[0].poll())
         self.assertIsNone(self.processes[1].poll())
-        self.assertIn(str(self.workshop / "6"), self.commands[-1])
+        self.assertIn(f"--bg={self.workshop / '6'}", self.commands[-1])
 
     def test_cancel_restarts_unit_and_keeps_config(self):
         self.service.preview("5")
@@ -164,18 +164,19 @@ class ServiceTest(unittest.TestCase):
         self.config.write_text("DP-2=1\nDP-2.opts=--volume 40 --fps 60\n")
         self.service.preview("5")
         # per-output flags must follow --bg, otherwise linux-wallpaperengine ignores e.g. --scaling
-        self.assertEqual(self.commands[0], ["linux-wallpaperengine", "--screen-root", "DP-2",
-                                            "--bg", str(self.workshop / "5"), "--volume", "40", "--fps", "60"])
+        # --option=value: Chromium's helper processes of web wallpapers scramble space separated values
+        self.assertEqual(self.commands[0], ["linux-wallpaperengine", "--screen-root=DP-2",
+                                            f"--bg={self.workshop / '5'}", "--volume=40", "--fps=60"])
 
     def test_default_flags(self):
         self.service.preview("5")
-        self.assertEqual(self.commands[0][-3:], ["--silent", "--scaling", "fill"])
+        self.assertEqual(self.commands[0][-2:], ["--silent", "--scaling=fill"])
 
     def test_assets_dir_passed_when_present(self):
         assets = Path(self.tmp.name) / "steamapps/common/wallpaper_engine/assets"
         assets.mkdir(parents=True)
         self.service.preview("5")
-        self.assertEqual(self.commands[0][1:3], ["--assets-dir", str(assets)])
+        self.assertEqual(self.commands[0][1], f"--assets-dir={assets}")
 
     def test_options_on_monitor_without_wallpaper_are_just_saved(self):
         self.config.write_text("")

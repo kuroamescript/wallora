@@ -15,11 +15,15 @@ workshop=$(value steam.workshop)
 assets=$(value steam.assets)
 flags=$(value "$monitor\.opts")
 
+# --option=value throughout: Chromium's helper processes (web wallpapers) scramble space separated values.
+# Older configs store "--scaling fill"; join those values too.
+flags=$(printf '%s' "${flags:---silent --scaling=fill}" | sed -E 's/(--(volume|scaling|fps)) ([^ -][^ ]*)/\1=\3/g')
+
 set --
-[ -n "$assets" ] && set -- --assets-dir "$assets"
+[ -n "$assets" ] && set -- "--assets-dir=$assets"
 set -f   # $flags is split into words on purpose; never expand globs from it
 # Per-output flags (e.g. --scaling) must follow --screen-root/--bg to apply to this monitor.
 # shellcheck disable=SC2086
 renderer=$(command -v wallora-renderer || command -v linux-wallpaperengine) || {
     echo "wallora-wallpaper: neither wallora-renderer nor linux-wallpaperengine is installed" >&2; exit 1; }
-exec "$renderer" "$@" --screen-root "$monitor" --bg "${workshop:+$workshop/}$wallpaper" ${flags:---silent --scaling fill}
+exec "$renderer" "$@" "--screen-root=$monitor" "--bg=${workshop:+$workshop/}$wallpaper" $flags

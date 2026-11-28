@@ -1,6 +1,6 @@
 import QtQuick
 
-// Small pill: "4K", "Scene", "Video", "NEW", "CURRENT" (kind doubles as translation key)
+// Small pill: "4K", "Scene", "Video", "Web", "NEW", "CURRENT" (kind doubles as translation key)
 Rectangle {
     id: root
     property string kind: "Scene"

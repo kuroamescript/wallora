@@ -6,7 +6,7 @@ from .config import cache_home
 
 APP_ID = "431960"  # Wallpaper Engine
 CACHE = cache_home() / "wallora/catalog.json"
-TYPES = {"scene": "Scene", "video": "Video"}
+TYPES = {"scene": "Scene", "video": "Video", "web": "Web"}
 STEAM_ROOTS = [Path.home() / ".local/share/Steam", Path.home() / ".steam/steam",
                Path.home() / ".var/app/com.valvesoftware.Steam/.local/share/Steam"]
 
@@ -189,7 +189,7 @@ def _metadata(folder, kind, project):
 
 
 def entries(workshop_dir, cache_path=CACHE):
-    """One dict per valid wallpaper, sorted by title. Incomplete downloads and web wallpapers are skipped."""
+    """One dict per valid wallpaper, sorted by title. Incomplete downloads and other types are skipped."""
     workshop_dir, cache_path = Path(workshop_dir), Path(cache_path)
     try:
         cache = json.loads(cache_path.read_text())
@@ -209,7 +209,7 @@ def entries(workshop_dir, cache_path=CACHE):
                 and not (kind == "Video" and cached.get("width") is None)   # failed probe, e.g. no ffmpeg yet
             meta = cached if reusable else dict(_metadata(folder, kind, project), mtime=mtime)
         except (OSError, ValueError, KeyError, AttributeError, TypeError, OverflowError, RecursionError):
-            continue   # still downloading, broken or unsupported (e.g. web wallpapers)
+            continue   # still downloading, broken or unsupported (e.g. application wallpapers)
         new_cache[folder.name] = meta
         title = str(project.get("title") or folder.name)
         preview = _inside(folder, project.get("preview", "preview.jpg"))
