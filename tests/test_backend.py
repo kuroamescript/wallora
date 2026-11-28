@@ -33,6 +33,10 @@ class FakeService:
     def __init__(self, monitor):
         self.monitor, self.previews, self.cancels = monitor, [], 0
         self.preview_active = False
+        self.output = ""
+
+    def renderer_output(self):
+        return self.output
 
     def preview(self, wallpaper_id):
         self.previews.append(wallpaper_id)
@@ -242,6 +246,34 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertTrue(any(w["puppet"] for w in stock.wallpapers))
         self.assertFalse(any(w["puppet"] for w in fork.wallpapers))
         self.assertEqual(fork.renderer, "wallora-renderer")
+
+    def test_renderer_errors_mark_the_wallpaper(self):
+        self.b.monitor = "DP-2"
+        self.b.select("22")
+        self.b._start_preview()
+        self.services["DP-2"].output = "GLSL fragment unit parsing Failed: ERROR: 0:1: x\n"
+        for _ in range(backend.PROBLEM_CHECK_AFTER):
+            self.b._check_preview()
+        self.assertEqual(self.b.problems, {"22": ["shader"]})
+        again = self.make_backend(language="en")   # remembered across starts
+        self.assertEqual(again.problems, {"22": ["shader"]})
+
+    def test_clean_preview_clears_an_old_mark(self):
+        self.b._problems = {"22": ["shader"]}
+        self.b.monitor = "DP-2"
+        self.b.select("22")
+        self.b._start_preview()
+        for _ in range(backend.PROBLEM_CHECK_AFTER):
+            self.b._check_preview()
+        self.assertEqual(self.b.problems, {})
+
+    def test_report_problem_opens_a_prefilled_issue(self):
+        opened = []
+        self.b._problems = {"22": ["shader"]}
+        with mock.patch.object(backend, "open_url", side_effect=lambda url: opened.append(url) or True):
+            self.b.reportProblem("22")
+        self.assertIn("template=wallpaper.yml", opened[0])
+        self.assertIn("id%3D22", opened[0])
 
     def test_delete_blocked_for_running_wallpaper(self):
         messages = []

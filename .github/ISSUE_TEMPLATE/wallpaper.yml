@@ -1,0 +1,41 @@
+name: Wallpaper doesn't display correctly
+description: A Workshop wallpaper looks wrong, stays black or doesn't move on Linux
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks! Wallora fills in most of this when you use **Report problem** in the app.
+  - type: input
+    id: wallpaper
+    attributes:
+      label: Workshop wallpaper
+      description: Link or ID of the wallpaper.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What looks wrong?
+      description: For example "stays black", "character falls apart", "doesn't move", "colors are wrong".
+    validations:
+      required: true
+  - type: input
+    id: renderer
+    attributes:
+      label: Renderer and Wallora version
+      description: Shown at the bottom of the Settings tab.
+      placeholder: "wallora-renderer · Wallora 0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distribution, desktop environment and Wayland/X11, graphics card.
+      placeholder: "Arch Linux, KDE Plasma 6.3 (Wayland), NVIDIA RTX 4070"
+  - type: textarea
+    id: log
+    attributes:
+      label: Renderer errors
+      description: Filled in by Wallora (personal folders are replaced by ~).
+      render: text

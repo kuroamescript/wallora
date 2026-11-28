@@ -1,8 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Wallpaper renders wrongly
-    url: https://github.com/Almamu/linux-wallpaperengine/issues
-    about: Rendering problems of single wallpapers usually come from linux-wallpaperengine – please check there first.
   - name: Security issue
     url: https://github.com/kuroamescript/wallora/security/advisories/new
     about: Please report security problems privately.

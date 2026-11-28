@@ -94,6 +94,11 @@ DE = {
         "„%1“ läuft gerade auf %2 – wähle dort zuerst ein anderes Wallpaper.",
     "“%1” deleted and unsubscribed in the Workshop": "„%1“ gelöscht und im Workshop abbestellt",
     "%1 wallpapers deleted and unsubscribed in the Workshop": "%1 Wallpaper gelöscht und im Workshop abbestellt",
+    "Could not open the browser.": "Der Browser konnte nicht geöffnet werden.",
+    "May look wrong on Linux": "Evtl. fehlerhaft unter Linux",
+    "Report problem": "Problem melden",
+    "The renderer reported errors for this wallpaper during the preview.\nReport it so it can be fixed.":
+        "Der Renderer hat bei der Vorschau Fehler gemeldet.\nMelde das Wallpaper, damit es behoben werden kann.",
     "Could not open Steam.": "Steam konnte nicht geöffnet werden.",
 }
 

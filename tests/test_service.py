@@ -46,7 +46,8 @@ class ServiceTest(unittest.TestCase):
 
         self.workshop = Path(self.tmp.name) / "steamapps/workshop/content/431960"
         self.service = WallpaperService("DP-2", self.config, self.workshop,
-                                        systemctl=self.systemctl, start=start, wait=wait)
+                                        systemctl=self.systemctl, start=start, wait=wait,
+                                        log_dir=Path(self.tmp.name) / "logs")
 
     def tearDown(self):
         for process in self.processes:
@@ -94,6 +95,12 @@ class ServiceTest(unittest.TestCase):
         self.service.renderer = "wallora-renderer"
         self.service.preview("5")
         self.assertEqual(self.commands[0][0], "wallora-renderer")
+
+    def test_renderer_output_is_read_from_the_log(self):
+        self.assertEqual(self.service.renderer_output(), "")
+        self.service.log_path.parent.mkdir(parents=True, exist_ok=True)
+        self.service.log_path.write_text("ERROR: x\n")
+        self.assertEqual(self.service.renderer_output(), "ERROR: x\n")
 
     def test_preview_stops_unit_once_and_replaces_process(self):
         self.service.preview("5")

@@ -10,6 +10,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Support for [wallora-renderer](https://github.com/kuroamescript/wallora-renderer), a version of linux-wallpaperengine that shows animated characters ("puppet" models) correctly. Wallora uses it automatically when it is installed and falls back to linux-wallpaperengine otherwise.
 - The settings page shows which renderer is in use.
+- Wallora notices when the renderer reports errors during the live preview, marks the wallpaper with a warning sign and offers **Report problem**, which opens a prefilled GitHub issue (personal folders are left out).
 
 ### Changed
 

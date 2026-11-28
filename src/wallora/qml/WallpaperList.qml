@@ -11,13 +11,17 @@ Item {
     property string currentId
     property string emptyText: app.t["No wallpapers found"]
 
-    component PuppetWarning: Item {
+    // renderer errors seen during a preview, or a puppet character the official renderer can't animate
+    component WarningSign: Item {
+        required property var item
+        readonly property bool problem: app.problems[item.id] !== undefined
+        visible: problem || item.puppet
         width: 26; height: 26
         SvgIcon { anchors.centerIn: parent; name: "warning"; size: 20; color: Theme.warnText }
         MouseArea { id: warningMouse; anchors.fill: parent; hoverEnabled: true }
         ToolTip.visible: warningMouse.containsMouse
         ToolTip.delay: 300
-        ToolTip.text: app.t["Character may look distorted on Linux"]
+        ToolTip.text: problem ? app.t["May look wrong on Linux"] : app.t["Character may look distorted on Linux"]
     }
 
     component FavoriteToggle: Item {
@@ -109,7 +113,7 @@ Item {
                     LiveBadge { visible: row.live; anchors.verticalCenter: parent.verticalCenter }
                     Badge { visible: row.item.id === root.currentId; kind: "CURRENT" }
                     Badge { visible: row.item.isNew; kind: "NEW" }
-                    PuppetWarning { visible: row.item.puppet; anchors.verticalCenter: parent.verticalCenter }
+                    WarningSign { item: row.item; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
             FavoriteToggle {
@@ -170,7 +174,7 @@ Item {
                     LiveBadge { visible: tile.live; scale: 0.85; transformOrigin: Item.Left }
                     Badge { visible: tile.item.id === root.currentId; kind: "CURRENT"; scale: 0.85; transformOrigin: Item.Left }
                     Badge { visible: tile.item.isNew; kind: "NEW"; scale: 0.85; transformOrigin: Item.Left }
-                    PuppetWarning { visible: tile.item.puppet; anchors.verticalCenter: parent.verticalCenter }
+                    WarningSign { item: tile.item; anchors.verticalCenter: parent.verticalCenter }
                 }
                 FavoriteToggle {
                     item: tile.item

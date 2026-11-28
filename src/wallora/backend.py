@@ -2,15 +2,16 @@
 import re, subprocess, threading, time, traceback
 from pathlib import Path
 
-from PyQt6.QtCore import QFileSystemWatcher, QObject, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtCore import QFileSystemWatcher, QObject, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QDesktopServices, QGuiApplication
 
-from . import __version__, catalog, config, i18n
+from . import __version__, catalog, config, i18n, problems
 from .service import WallpaperService, find_renderer
 
 WORKSHOP_URL = "https://steamcommunity.com/app/431960/workshop/"
 ITEM_URL = "https://steamcommunity.com/sharedfiles/filedetails/?id={}"
 VALID_MONITOR = re.compile(r"^[A-Za-z0-9_:-]+$")   # used in unit names and config keys
+PROBLEM_CHECK_AFTER = 3   # seconds of live preview before the renderer's output is checked for errors
 
 
 def monitor_list(screens):
@@ -36,6 +37,10 @@ def monitor_label(monitor, strings):
     return name
 
 
+def open_url(url):
+    return QDesktopServices.openUrl(QUrl(url))
+
+
 def open_in_steam(url):
     try:
         subprocess.Popen(["xdg-open", f"steam://openurl/{url}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -55,6 +60,7 @@ class Backend(QObject):
     previewChanged = pyqtSignal()
     languageChanged = pyqtSignal()
     pendingDeletesChanged = pyqtSignal()
+    problemsChanged = pyqtSignal()
     message = pyqtSignal(str)
     closeRequested = pyqtSignal()
     _finished = pyqtSignal(bool, str, bool)  # success, error text, close afterwards
@@ -90,6 +96,11 @@ class Backend(QObject):
         start = primary.name() if monitors is None and primary and primary.name() in names else names[0]
         self._monitor, self._selected, self._failed, self._busy = start, "", False, False
         self._favorites = config.load_favorites(self._favorites_path)
+        # wallpapers whose preview made the renderer report errors: ID → kinds (see problems.py)
+        self._problems_path = Path(cache_path).with_name("problems.json")
+        self._problems = config.load_json(self._problems_path, {})
+        self._excerpts = {}   # ID → renderer error lines of this session, for the problem report
+        self._preview_checks = 0
         self._pending_deletes = {}   # ID → title, waiting for the user to unsubscribe in Steam
         self._items = []
         self._thread = None
@@ -248,6 +259,7 @@ class Backend(QObject):
 
     def _start_preview(self):
         if self._selected:
+            self._preview_checks = 0
             self._set_failed(False)
             started = self._services[self._monitor].preview(self._selected) is not False
             self.previewChanged.emit()
@@ -261,6 +273,22 @@ class Backend(QObject):
         if not service.preview_active:
             self._preview_watch.stop()
         self._set_failed(service.preview_active and not service.preview_running())
+        if service.preview_active and service.preview_running():
+            self._preview_checks += 1
+            if self._preview_checks == PROBLEM_CHECK_AFTER:
+                self._record_problems(self._selected, service.renderer_output())
+
+    def _record_problems(self, wallpaper_id, output):
+        kinds = problems.detect(output)
+        self._excerpts[wallpaper_id] = problems.excerpt(output)
+        if kinds == self._problems.get(wallpaper_id, []):
+            return
+        if kinds:
+            self._problems[wallpaper_id] = kinds
+        else:
+            self._problems.pop(wallpaper_id, None)
+        config.save_json(self._problems_path, self._problems)
+        self.problemsChanged.emit()
 
     # --- apply / cancel / options ---------------------------------------
     def _in_background(self, work, error_text, close_after):
@@ -414,6 +442,17 @@ class Backend(QObject):
     @pyqtProperty("QVariantList", notify=favoritesChanged)
     def favorites(self):
         return sorted(self._favorites)
+
+    @pyqtProperty("QVariantMap", notify=problemsChanged)
+    def problems(self):
+        return self._problems
+
+    @pyqtSlot(str)
+    def reportProblem(self, wallpaper_id):
+        url = problems.report_url(wallpaper_id, self._title(wallpaper_id), __version__, self._renderer,
+                                  self._problems.get(wallpaper_id, []), self._excerpts.get(wallpaper_id, ""))
+        if not open_url(url):
+            self.message.emit(self._tr("Could not open the browser."))
 
     @pyqtSlot()
     def openWorkshop(self):

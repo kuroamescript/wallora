@@ -31,18 +31,31 @@ def _die_with_parent():
     _prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
 
 
-def _start_renderer(cmd):
+def _start_renderer(cmd, log_path=None):
     # PDEATHSIG fires when the calling THREAD exits, so this must only be called from the GUI thread.
-    return subprocess.Popen(cmd, preexec_fn=_die_with_parent, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # The output goes to a log, so Wallora can spot rendering errors of the previewed wallpaper.
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        output = open(log_path, "w")
+    except (AttributeError, OSError):
+        output = None
+    try:
+        return subprocess.Popen(cmd, preexec_fn=_die_with_parent, stdout=output or subprocess.DEVNULL,
+                                stderr=subprocess.STDOUT)
+    finally:
+        if output:
+            output.close()
 
 
 class WallpaperService:
     def __init__(self, monitor, config_path, workshop_dir, systemctl=_systemctl, start=_start_renderer,
-                 wait=time.sleep, renderer=None):
+                 wait=time.sleep, renderer=None, log_dir=None):
         self.monitor, self.config_path, self.workshop_dir = monitor, Path(config_path), Path(workshop_dir)
         self.renderer = renderer or find_renderer()
+        self.log_path = Path(log_dir or config.cache_home() / "wallora") / f"renderer-{monitor}.log"
         self.unit = UNIT_TEMPLATE.format(monitor)
-        self._systemctl, self._start, self._wait = systemctl, start, wait
+        self._systemctl, self._wait = systemctl, wait
+        self._start = start if start is not _start_renderer else (lambda cmd: _start_renderer(cmd, self.log_path))
         self._process = None
         self.preview_active = False
 
@@ -88,6 +101,13 @@ class WallpaperService:
             self.cancel()
             return False
         return True
+
+    def renderer_output(self):
+        """What the renderer of the current preview printed so far ('' if nothing)."""
+        try:
+            return self.log_path.read_text(errors="replace")
+        except OSError:
+            return ""
 
     def preview_running(self):
         return self._process is not None and self._process.poll() is None
