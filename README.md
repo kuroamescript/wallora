@@ -90,7 +90,7 @@ Wallora stores your choice per screen in `~/.config/wallora/wallpapers.conf`. A 
 - Wallpapers with animated characters ("puppet" models) can look distorted, because linux-wallpaperengine can't animate them yet. Wallora marks them with a warning sign.
 - Some scenes look different from Wallpaper Engine on Windows or stay black; this depends on linux-wallpaperengine.
 - Deleting a wallpaper needs one click in Steam, because subscriptions can't be removed without your Steam login.
-- Web wallpapers are not listed.
+- Web wallpapers are not listed, because linux-wallpaperengine currently crashes or shows a black screen with them ([#628](https://github.com/Almamu/linux-wallpaperengine/issues/628), [#693](https://github.com/Almamu/linux-wallpaperengine/issues/693)).
 - The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
 
 ## Development
