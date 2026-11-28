@@ -119,6 +119,24 @@ class EntriesTest(unittest.TestCase):
         item = next(x for x in entries(self.ws, self.cache) if x["title"] == "Esc")
         self.assertEqual(item["preview"], "")
 
+    def test_invalid_preview_names_do_not_break_the_scan(self):
+        for wallpaper_id, preview in (("10", "x\u0000.jpg"), ("11", "\ud800.jpg"), ("12", "a" * 300 + ".jpg")):
+            (self.ws / wallpaper_id).mkdir()
+            (self.ws / wallpaper_id / "project.json").write_text(
+                json.dumps({"title": f"Bad {wallpaper_id}", "type": "scene", "preview": preview}))
+        result = {x["title"]: x for x in entries(self.ws, self.cache)}
+        for wallpaper_id in ("10", "11", "12"):
+            self.assertEqual(result[f"Bad {wallpaper_id}"]["preview"], "")
+        self.assertIn("alpha", result)
+
+    def test_video_probed_again_when_first_probe_failed(self):
+        # e.g. ffmpeg was installed after the first start
+        with mock.patch.object(catalog, "video_info", return_value=None):
+            alpha = next(x for x in entries(self.ws, self.cache) if x["title"] == "alpha")
+        self.assertIsNone(alpha["width"])
+        alpha = next(x for x in entries(self.ws, self.cache) if x["title"] == "alpha")
+        self.assertEqual(alpha["width"], 320)
+
     def test_cache_avoids_ffprobe(self):
         entries(self.ws, self.cache)
         with mock.patch.object(catalog, "video_info") as video_info:

@@ -62,6 +62,12 @@ class WallpaperService:
                 process.kill()
                 process.wait()
 
+    def _launch(self, verb):
+        # Manual starts count towards the unit's start limit too; without the reset a few quick
+        # applies (or a crash and its rollback) make systemd refuse the next start.
+        self._systemctl("reset-failed", self.unit)
+        return self._systemctl(verb, self.unit)
+
     def preview(self, wallpaper_id):
         """Start the preview; False if it could not start at all (the unit is then running again)."""
         if not self.preview_active:
@@ -83,7 +89,7 @@ class WallpaperService:
         if self.preview_active:
             self.preview_active = False
             if config.get_value(self._config(), self.monitor):   # nothing to restore on a fresh monitor
-                self._systemctl("start", self.unit)
+                self._launch("start")
 
     def _restart_count(self):
         out = self._systemctl("show", "-p", "NRestarts", "--value", self.unit).stdout.strip()
@@ -99,18 +105,23 @@ class WallpaperService:
             new = config.set_value(new, self.monitor, wallpaper_id)
         if flags is not None:
             new = config.set_value(new, f"{self.monitor}.opts", flags)
-        config.write_text(self.config_path, new)
+        try:
+            config.write_text(self.config_path, new)
+        except OSError:   # e.g. disk full: keep the old wallpaper running
+            if config.get_value(old, self.monitor):
+                self._launch("start")
+            return False
         if not config.get_value(new, self.monitor):   # options for a screen without wallpaper: nothing to run yet
             return True
         self._systemctl("enable", self.unit)   # start again after the next login
-        self._systemctl("restart", self.unit)
+        self._launch("restart")
         before = self._restart_count()
         self._wait(CHECK_SECONDS)
         if self._systemctl("is-active", "--quiet", self.unit).returncode == 0 and self._restart_count() == before:
             return True
         config.write_text(self.config_path, old)
         if config.get_value(old, self.monitor):
-            self._systemctl("restart", self.unit)
+            self._launch("restart")
         else:
             self._systemctl("disable", "--now", self.unit)
         return False

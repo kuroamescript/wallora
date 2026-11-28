@@ -73,7 +73,10 @@ sed "s|@RUNNER@|$SHARE/bin/wallora-wallpaper|" "$SOURCE/packaging/$UNIT" > "$UNI
 
 if have systemctl; then
     systemctl --user daemon-reload || true
-    for unit in $(wallpaper_units); do systemctl --user try-restart "$unit" >/dev/null 2>&1 || true; done
+    for unit in $(wallpaper_units); do
+        systemctl --user reset-failed "$unit" >/dev/null 2>&1 || true   # restarts count towards the start limit
+        systemctl --user try-restart "$unit" >/dev/null 2>&1 || true
+    done
 fi
 refresh_menus
 

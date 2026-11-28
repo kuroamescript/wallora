@@ -1,8 +1,9 @@
 import tempfile, unittest
 from pathlib import Path
+from unittest import mock
 
 from wallora.config import (DEFAULT_OPTIONS, NEW_FOR_SECONDS, data_dir, flags_to_options, get_value, load_favorites,
-                            options_to_flags, read_text, save_favorites, set_value, update_seen)
+                            options_to_flags, read_text, save_favorites, set_value, update_seen, write_text)
 
 TEXT = "# x\nDP-1=1\nDP-2=2\n"
 
@@ -21,6 +22,22 @@ class ConfigFileTest(unittest.TestCase):
     def test_set_value_appends(self):
         self.assertTrue(set_value(TEXT, "DP-1.opts", "--silent").endswith("DP-1.opts=--silent\n"))
 
+    def test_failed_write_keeps_the_old_file(self):
+        # Disk full mid-write: the old config must survive instead of being truncated.
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "wallpapers.conf"
+            path.write_text("DP-1=1\n")
+            real = Path.write_text
+
+            def partial_then_fail(self, text, *args, **kwargs):
+                real(self, text[:3])
+                raise OSError(28, "No space left on device")
+            with mock.patch.object(Path, "write_text", partial_then_fail):
+                with self.assertRaises(OSError):
+                    write_text(path, "DP-1=2\nDP-2=3\n")
+            self.assertEqual(path.read_text(), "DP-1=1\n")
+            self.assertEqual([f.name for f in Path(d).iterdir()], ["wallpapers.conf"])
+
     def test_missing_file_reads_as_empty(self):
         self.assertEqual(read_text(Path(tempfile.gettempdir()) / "wallora-does-not-exist.conf"), "")
 
@@ -28,6 +45,11 @@ class ConfigFileTest(unittest.TestCase):
 class OptionsTest(unittest.TestCase):
     def test_defaults_match_the_renderer(self):
         self.assertEqual(options_to_flags(DEFAULT_OPTIONS), "--silent --scaling fill")
+
+    def test_broken_hand_edited_flags_fall_back_to_defaults(self):
+        for flags in ("--fps", "--volume abc", "--fps -5 --scaling", "--scaling bogus"):
+            self.assertEqual(flags_to_options(flags), DEFAULT_OPTIONS, flags)
+        self.assertEqual(flags_to_options("--volume 40 --fps x")["volume"], 40)
 
     def test_round_trip(self):
         options = dict(DEFAULT_OPTIONS, sound=True, volume=40, fps=60, scaling="fit", fullscreen_pause=False)

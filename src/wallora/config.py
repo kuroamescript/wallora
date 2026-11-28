@@ -17,6 +17,8 @@ DATA_DIR_NAME = "wallora"
 # renderer's own behaviour, so a fresh install looks exactly like running it by hand.
 DEFAULT_OPTIONS = {"sound": False, "volume": 15, "fps": 30, "scaling": "fill", "fullscreen_pause": True}
 
+SCALING_MODES = ("fill", "fit", "stretch")
+
 NEW_FOR_SECONDS = 3 * 24 * 3600  # how long a freshly subscribed wallpaper is marked as "new"
 
 
@@ -37,6 +39,12 @@ def get_value(text, key):
     return next((line.split("=", 1)[1] for line in text.splitlines() if line.startswith(key + "=")), None)
 
 
+def screens_using(text, wallpaper_id):
+    """Screens configured to show this wallpaper, also ones that are unplugged right now."""
+    return [key for key, _, value in (line.partition("=") for line in text.splitlines())
+            if value == wallpaper_id and key and "." not in key and not key.startswith("#")]
+
+
 def set_value(text, key, value):
     lines = text.splitlines()
     updated = [f"{key}={value}" if line.startswith(key + "=") else line for line in lines]
@@ -46,9 +54,15 @@ def set_value(text, key, value):
 
 
 def write_text(path, text):
+    """Write through a temporary file, so a full disk or a crash never leaves a truncated file behind."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_text(text)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def options_to_flags(options):
@@ -68,11 +82,11 @@ def flags_to_options(flags):
         following = words[i + 1] if i + 1 < len(words) else ""
         if word == "--silent":
             options["sound"] = False
-        elif word == "--volume":
-            options["sound"], options["volume"] = True, int(following)
-        elif word == "--scaling":
+        elif word == "--volume" and following.isdigit():   # hand-edited values may be broken: skip those
+            options["sound"], options["volume"] = True, min(int(following), 100)
+        elif word == "--scaling" and following in SCALING_MODES:
             options["scaling"] = following
-        elif word == "--fps":
+        elif word == "--fps" and following.isdigit() and int(following) > 0:
             options["fps"] = int(following)
         elif word == "--no-fullscreen-pause":
             options["fullscreen_pause"] = False

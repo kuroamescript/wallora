@@ -165,8 +165,11 @@ def _folder_size(folder):
 
 def _inside(folder, name):
     """folder/name if it stays inside folder (project.json is untrusted), else None."""
-    path = (folder / str(name or "")).resolve()
-    return path if path.parent == folder.resolve() and path.is_file() else None
+    try:
+        path = (folder / str(name or "")).resolve()
+        return path if path.parent == folder.resolve() and path.is_file() else None
+    except (OSError, ValueError):   # NUL bytes, lone surrogates, names longer than the file system allows
+        return None
 
 
 def _metadata(folder, kind, project):
@@ -202,8 +205,9 @@ def entries(workshop_dir, cache_path=CACHE):
             kind = TYPES[str(project.get("type", "")).lower()]
             mtime = project_file.stat().st_mtime
             cached = cache.get(folder.name)
-            meta = cached if cached and cached.get("mtime") == mtime and "puppet" in cached \
-                else dict(_metadata(folder, kind, project), mtime=mtime)
+            reusable = cached and cached.get("mtime") == mtime and "puppet" in cached \
+                and not (kind == "Video" and cached.get("width") is None)   # failed probe, e.g. no ffmpeg yet
+            meta = cached if reusable else dict(_metadata(folder, kind, project), mtime=mtime)
         except (OSError, ValueError, KeyError, AttributeError, TypeError, OverflowError, RecursionError):
             continue   # still downloading, broken or unsupported (e.g. web wallpapers)
         new_cache[folder.name] = meta

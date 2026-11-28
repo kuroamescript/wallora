@@ -11,6 +11,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The window can now be made much smaller (down to 1200 × 675 pixels), so Wallora fits on laptop screens. On small screens the whole interface scales down instead of being cut off.
 - Wallora opens at a size that fits your screen.
 
+### Fixed
+
+- Applying several wallpapers in a row, or right after one crashed, no longer leaves the screen without a wallpaper.
+- A Workshop wallpaper with a broken preview file name no longer stops Wallora from starting.
+- Your wallpaper choice, favorites and settings are saved safely: a full disk or a crash can no longer empty these files. If saving fails, the previous wallpaper keeps running.
+- A wallpaper can no longer be deleted while it is set for a screen that is unplugged right now.
+- Resolution and length of video wallpapers now appear once ffmpeg is installed, even if Wallora was started without it before.
+- Broken options edited by hand in `wallpapers.conf` no longer break the settings page.
+
 ## [0.1.0] - 2026-11-28
 
 First public development release.

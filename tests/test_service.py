@@ -52,6 +52,32 @@ class ServiceTest(unittest.TestCase):
             process.wait()
         self.tmp.cleanup()
 
+    def assert_reset_before_every_start(self):
+        # Manual starts count towards the unit's start limit: clear it first, or systemd refuses the start.
+        for i, call in enumerate(self.systemctl.calls):
+            if call[0] in ("start", "restart"):
+                self.assertEqual(self.systemctl.calls[i - 1], ("reset-failed", self.service.unit), self.systemctl.calls)
+
+    def test_start_limit_is_reset_before_every_start(self):
+        self.service.preview("5")
+        self.service.cancel()
+        self.service.preview("6")
+        self.service.apply("6")
+        self.systemctl.crash_after_restart = 1
+        self.service.preview("7")
+        self.assertFalse(self.service.apply("7"))   # crash → rollback restart
+        self.assertIn("restart", self.systemctl.verbs())
+        self.assert_reset_before_every_start()
+
+    def test_failed_config_write_brings_the_old_wallpaper_back(self):
+        from unittest import mock
+        self.service.preview("5")
+        with mock.patch("wallora.config.write_text", side_effect=OSError(28, "No space left on device")):
+            self.assertFalse(self.service.apply("5"))
+        self.assertEqual(self.config.read_text(), "DP-2=1\n")
+        self.assertEqual(self.systemctl.verbs()[-1], "start")
+        self.assertFalse(self.service.preview_active)
+
     def test_preview_stops_unit_once_and_replaces_process(self):
         self.service.preview("5")
         self.service.preview("6")

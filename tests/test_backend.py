@@ -241,6 +241,15 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertEqual(self.opened, [])
         self.assertIn("is running on", messages[0])
 
+    def test_delete_blocked_for_wallpaper_of_unplugged_screen(self):
+        self.config.write_text("DP-1=11\nDP-2=999\nHDMI-A-1=22\nHDMI-A-1.opts=--silent\n")
+        messages = []
+        self.b.message.connect(messages.append)
+        self.b.deleteWallpaper("22")
+        self.assertEqual(self.b.pendingDeletes, [])
+        self.assertEqual(self.opened, [])
+        self.assertIn("HDMI-A-1", messages[0])
+
     def test_delete_waits_for_unsubscribe_then_removes(self):
         messages = []
         self.b.message.connect(messages.append)

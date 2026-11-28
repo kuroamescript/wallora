@@ -349,11 +349,11 @@ class Backend(QObject):
     def deleteWallpaper(self, wallpaper_id):
         if self._busy or not wallpaper_id:
             return
-        for m in self.monitors:
-            if self.currentByMonitor.get(m["name"]) == wallpaper_id:
-                self.message.emit(self._tr("“%1” is running on %2 – choose a different wallpaper there first.",
-                                           self._title(wallpaper_id), m["label"]))
-                return
+        labels = {m["name"]: m["label"] for m in self.monitors}
+        for screen in config.screens_using(self._config_text(), wallpaper_id):   # unplugged screens count too
+            self.message.emit(self._tr("“%1” is running on %2 – choose a different wallpaper there first.",
+                                       self._title(wallpaper_id), labels.get(screen, screen)))
+            return
         if wallpaper_id == self._selected:
             self._discard_preview()
         if not open_in_steam(ITEM_URL.format(wallpaper_id)):
