@@ -1,0 +1,112 @@
+<p align="center">
+  <img src="src/wallora/assets/wallora-256.png" width="120" alt="Wallora logo">
+</p>
+
+<h1 align="center">Wallora</h1>
+
+<p align="center">Pick your Wallpaper Engine wallpapers on Linux – with a live preview on your desktop.</p>
+
+<p align="center">
+  <a href="https://github.com/kuroamescript/wallora/releases"><img src="https://img.shields.io/github/v/release/kuroamescript/wallora?include_prereleases&label=version" alt="Version"></a>
+  <a href="https://github.com/kuroamescript/wallora/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/kuroamescript/wallora/ci.yml?branch=main&label=tests" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/platform-Linux-informational" alt="Platform: Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/kuroamescript/wallora" alt="License: MIT"></a>
+</p>
+
+![Wallora main window](docs/screenshots/main.png)
+
+Wallora is a desktop app for people who own [Wallpaper Engine](https://store.steampowered.com/app/431960/) on Steam but use Linux.
+It lists the wallpapers you subscribed to in the Steam Workshop, plays each one on your desktop as soon as you click it, and keeps it when you press **Apply**.
+The wallpapers themselves are rendered by [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
+
+**Current version: 0.1.0** (development release) · [Download](https://github.com/kuroamescript/wallora/releases) · [Changelog](CHANGELOG.md)
+
+## Features
+
+- **Live preview** on your real desktop – Apply keeps the wallpaper, Cancel restores the previous one
+- **Every screen separately**, screens are detected automatically
+- List and grid view with animated previews, search and favorites
+- Newly subscribed wallpapers are marked as new and shown at the top
+- Per-screen settings: sound, volume, frame rate, scaling, pause while a fullscreen app runs
+- **Safe apply**: a wallpaper that crashes right away is replaced by the previous one
+- Delete wallpapers together with their Workshop subscription
+- English and German interface
+- Applied wallpapers start again automatically after login
+
+| Grid view | Settings |
+|---|---|
+| ![Grid view](docs/screenshots/grid.png) | ![Settings](docs/screenshots/settings.png) |
+
+<sub>The screenshots use generated demo wallpapers.</sub>
+
+## Requirements
+
+- **Linux** with a systemd user session
+- **Desktop:** tested on KDE Plasma 6 (Wayland). Other desktops that linux-wallpaperengine supports may work but are untested. GNOME on Wayland is not supported by linux-wallpaperengine.
+- **Wallpaper Engine** bought and installed through Steam (it provides the Workshop wallpapers and shared assets)
+- **[linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine)**
+- **Python 3.10+** and **PyQt6** with **Qt 6.9 or newer** (Qt Quick and Qt SVG)
+- **ffmpeg** (optional, shows resolution and length of video wallpapers)
+
+On Arch Linux and Arch-based distributions:
+
+```bash
+sudo pacman -S --needed python-pyqt6 qt6-declarative qt6-svg ffmpeg
+yay -S linux-wallpaperengine-git
+```
+
+On other distributions, install the same components with your package manager. If your distribution ships a Qt older than 6.9, install PyQt6 with `python3 -m pip install --user "PyQt6>=6.9"` instead.
+
+## Installation
+
+Download the latest release, check it and run the installer. It installs into `~/.local` and needs no root rights.
+
+```bash
+curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.1.0/wallora-0.1.0.tar.gz
+curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.1.0/SHA256SUMS
+sha256sum -c SHA256SUMS
+tar xzf wallora-0.1.0.tar.gz
+cd wallora-0.1.0
+./install.sh
+```
+
+- **Update:** run `./install.sh` from the newer release. Your settings are kept.
+- **Uninstall:** `./install.sh --uninstall`
+
+## Usage
+
+1. Start **Wallora** from your application menu.
+2. Choose a screen on the left.
+3. Click a wallpaper – it plays on that screen right away.
+4. Press **Apply** to keep it or **Cancel** to go back to the previous one.
+
+Use **Get more wallpapers** to open the Steam Workshop. Wallpapers you subscribe to there show up in Wallora automatically.
+Sound, frame rate, scaling and the interface language are in **Settings**.
+
+Wallora stores your choice per screen in `~/.config/wallora/wallpapers.conf`. A systemd user service (`wallora-wallpaper@<screen>.service`) runs linux-wallpaperengine for every screen, so wallpapers keep running after you close Wallora.
+
+## Known limitations
+
+- Wallpapers with animated characters ("puppet" models) can look distorted, because linux-wallpaperengine can't animate them yet. Wallora marks them with a warning sign.
+- Some scenes look different from Wallpaper Engine on Windows or stay black; this depends on linux-wallpaperengine.
+- Deleting a wallpaper needs one click in Steam, because subscriptions can't be removed without your Steam login.
+- Web wallpapers are not listed.
+- The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
+
+## Development
+
+```bash
+git clone https://github.com/kuroamescript/wallora.git
+cd wallora
+PYTHONPATH=src python3 -m wallora              # run from source
+python3 -m unittest discover -s tests -t .     # run the tests
+python3 scripts/release.py check               # check version consistency
+```
+
+Bug reports and ideas are welcome in the [issue tracker](https://github.com/kuroamescript/wallora/issues).
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/), and every user-facing change is added to the `[Unreleased]` section of the [changelog](CHANGELOG.md).
+
+## License
+
+Wallora is released under the [MIT License](LICENSE).
+It is not affiliated with Wallpaper Engine, Valve or Steam. Workshop wallpapers belong to their creators.

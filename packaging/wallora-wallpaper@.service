@@ -1,0 +1,15 @@
+[Unit]
+Description=Wallora wallpaper on %i
+PartOf=graphical-session.target
+After=graphical-session.target
+# Give up on a monitor that keeps failing (e.g. unplugged) instead of restarting forever
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+ExecStart="@RUNNER@" %i
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,23 @@
+#!/bin/sh
+# Runs linux-wallpaperengine for ONE monitor, as configured by Wallora.
+# Used by wallora-wallpaper@.service; the argument is the monitor name (e.g. DP-1).
+set -eu
+monitor="$1"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/wallora/wallpapers.conf"
+value() { sed -n "s|^$1=||p" "$conf" 2>/dev/null | tail -n 1; }
+
+wallpaper=$(value "$monitor")
+if [ -z "$wallpaper" ]; then
+    echo "wallora: no wallpaper configured for $monitor in $conf" >&2
+    exit 1
+fi
+workshop=$(value steam.workshop)
+assets=$(value steam.assets)
+flags=$(value "$monitor\.opts")
+
+set --
+[ -n "$assets" ] && set -- --assets-dir "$assets"
+set -f   # $flags is split into words on purpose; never expand globs from it
+# Per-output flags (e.g. --scaling) must follow --screen-root/--bg to apply to this monitor.
+# shellcheck disable=SC2086
+exec linux-wallpaperengine "$@" --screen-root "$monitor" --bg "${workshop:+$workshop/}$wallpaper" ${flags:---silent --scaling fill}

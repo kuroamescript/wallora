@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Wallora
+GenericName=Wallpaper Picker
+GenericName[de]=Wallpaper-Auswahl
+Comment=Choose Wallpaper Engine wallpapers on Linux, with live preview
+Comment[de]=Wallpaper-Engine-Hintergründe unter Linux auswählen, mit Live-Vorschau
+Exec="@LAUNCHER@"
+Icon=wallora
+Categories=Settings;DesktopSettings;
+Keywords=wallpaper;background;wallpaper engine;workshop;live;
+Keywords[de]=wallpaper;hintergrund;wallpaper engine;workshop;live;
+StartupWMClass=wallora

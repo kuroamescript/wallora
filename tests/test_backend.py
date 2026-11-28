@@ -1,0 +1,359 @@
+import json, tempfile, time, unittest
+from pathlib import Path
+
+from PyQt6.QtCore import QEventLoop, QTimer, QUrl
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtQml import QQmlApplicationEngine
+
+from wallora import backend
+from wallora.backend import Backend, monitor_list
+
+QT_APP = QGuiApplication.instance() or QGuiApplication([])
+MAIN_QML = Path(__file__).resolve().parent.parent / "src/wallora/qml/Main.qml"
+ASSETS = Path(__file__).resolve().parent.parent / "src/wallora/assets"
+
+MONITORS = [{"name": "DP-1", "label": "Left – DP-1", "position": "left", "width": 2560, "height": 1440},
+            {"name": "DP-2", "label": "Right – DP-2", "position": "right", "width": 1920, "height": 1080}]
+
+
+def pump(ms):
+    loop = QEventLoop()
+    QTimer.singleShot(ms, loop.quit)
+    loop.exec()
+
+
+def acf_with(*ids):
+    items = "".join(f'"{i}" {{ "subscribedby" "12345678" }}\n' for i in ids)
+    return f'"AppWorkshop" {{ "WorkshopItemDetails" {{ {items} }} }}'
+
+
+class FakeService:
+    def __init__(self, monitor):
+        self.monitor, self.previews, self.cancels = monitor, [], 0
+        self.preview_active = False
+
+    def preview(self, wallpaper_id):
+        self.previews.append(wallpaper_id)
+        self.preview_active = True
+
+    def preview_running(self):
+        return self.preview_active
+
+    def cancel(self):
+        self.cancels += 1
+        self.preview_active = False
+
+    def apply(self, wallpaper_id=None, flags=None):
+        self.preview_active = False
+        return True
+
+
+class Fixture:
+    """Backend with fake services and a temporary workshop folder."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.ws = root / "ws"
+        for wallpaper_id, title in (("11", "Alpha"), ("22", "Beta")):
+            (self.ws / wallpaper_id).mkdir(parents=True)
+            (self.ws / wallpaper_id / "project.json").write_text(json.dumps({"title": title, "type": "scene"}))
+        self.config = root / "wallpapers.conf"
+        self.config.write_text("DP-1=11\nDP-2=999\n")
+        self.favorites = root / "favorites.json"
+        self.seen = root / "seen.json"
+        self.settings = root / "settings.json"
+        self.acf = root / "appworkshop_431960.acf"
+        self.acf.write_text(acf_with("11", "22"))
+        self.services = {}
+        self.opened = []
+        self._open_in_steam = backend.open_in_steam
+        backend.open_in_steam = lambda url: self.opened.append(url) or True
+        self.b = self.make_backend(language="en")
+
+    def make_backend(self, **overrides):
+        def factory(monitor):
+            self.services[monitor] = FakeService(monitor)
+            return self.services[monitor]
+
+        args = dict(service_factory=factory, workshop_dir=self.ws, config_path=self.config,
+                    favorites_path=self.favorites, cache_path=Path(self.tmp.name) / "catalog.json",
+                    seen_path=self.seen, monitors=MONITORS, acf_path=self.acf, settings_path=self.settings)
+        args.update(overrides)
+        return Backend(**args)
+
+    def tearDown(self):
+        backend.open_in_steam = self._open_in_steam
+        self.tmp.cleanup()
+
+    def wait_until_idle(self):
+        for _ in range(40):
+            pump(50)
+            if not self.b.busy:
+                return
+
+
+class BackendTest(Fixture, unittest.TestCase):
+    # --- preview / selection ----------------------------------------------
+    def test_rapid_clicking_is_debounced(self):
+        self.b.monitor = "DP-2"
+        for wallpaper_id in ("22", "11", "22"):
+            self.b.select(wallpaper_id)
+        pump(500)
+        self.assertEqual(self.services["DP-2"].previews, ["22"])
+        self.assertEqual(self.b.selectedId, "22")
+
+    def test_switching_monitor_discards_preview(self):
+        self.b.monitor = "DP-2"
+        self.b.select("11")
+        pump(400)
+        self.b.monitor = "DP-1"
+        self.assertEqual(self.services["DP-2"].cancels, 1)
+        self.assertEqual(self.b.selectedId, "")
+
+    def test_unsubscribed_current_id(self):
+        self.b.monitor = "DP-2"
+        self.assertEqual(self.b.currentId, "999")
+        self.assertNotIn("999", [w["id"] for w in self.b.wallpapers])
+        self.assertEqual(self.b.currentByMonitor, {"DP-1": "11", "DP-2": "999"})
+
+    def test_preview_active_follows_preview(self):
+        self.assertFalse(self.b.previewActive)
+        self.b.select("22")
+        pump(400)
+        self.assertTrue(self.b.previewActive)
+        self.b.cancel()
+        self.assertFalse(self.b.previewActive)
+
+    def test_apply_right_after_click(self):
+        calls = []
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: calls.append(wallpaper_id) or True
+        self.b.select("22")
+        self.b.apply()   # within the 300 ms debounce
+        self.wait_until_idle()
+        self.assertEqual(calls, ["22"])
+
+    # --- background check ------------------------------------------------
+    def test_cancel_blocked_during_check(self):
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: time.sleep(0.4) or True
+        closed = []
+        self.b.closeRequested.connect(lambda: closed.append(1))
+        self.b.select("22"); pump(400)
+        self.b.apply()
+        self.assertTrue(self.b.busy)
+        cancels = self.services["DP-1"].cancels
+        self.b.cancel()
+        self.assertEqual(self.services["DP-1"].cancels, cancels)
+        self.wait_until_idle()
+        self.assertEqual(closed, [1])   # only the close after a successful check
+
+    def test_shutdown_waits_for_check(self):
+        finished = []
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: (time.sleep(0.4), finished.append(1), True)[2]
+        self.b.select("22"); pump(400)
+        self.b.apply()
+        self.b.shutdown()
+        self.assertEqual(finished, [1])
+
+    def test_monitor_switch_blocked_during_check(self):
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: time.sleep(0.3) or True
+        self.b.select("22"); pump(400)
+        self.b.apply()
+        self.b.monitor = "DP-2"
+        self.assertEqual(self.b.monitor, "DP-1")
+        self.wait_until_idle()
+
+    def test_error_in_background_does_not_hang(self):
+        def broken(wallpaper_id=None, flags=None):
+            raise RuntimeError("x")
+        self.services["DP-1"].apply = broken
+        messages = []
+        self.b.message.connect(messages.append)
+        self.b.select("22"); pump(400)
+        self.b.apply()
+        self.wait_until_idle()
+        self.assertFalse(self.b.busy)
+        self.assertEqual(len(messages), 1)
+
+    # --- options -----------------------------------------------------------
+    def test_options_blocked_during_preview(self):
+        messages = []
+        self.b.message.connect(messages.append)
+        self.b.select("22")
+        pump(400)
+        self.b.applyOptions({"fps": 60})
+        self.assertEqual(messages, ["Apply or cancel the preview first"])
+
+    def test_options_build_flags(self):
+        calls = []
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: calls.append(flags) or True
+        self.b.applyOptions({"fps": 60})
+        self.wait_until_idle()
+        self.assertEqual(calls, ["--silent --scaling fill --fps 60"])
+
+    # --- favorites, monitors, new items ------------------------------------
+    def test_toggle_favorite_without_list_reset(self):
+        resets = []
+        self.b.wallpapersChanged.connect(lambda: resets.append(1))
+        self.b.toggleFavorite("22")
+        self.assertEqual(resets, [])   # the list must not be rebuilt (scroll position)
+        self.assertEqual(self.b.favorites, ["22"])
+        self.assertEqual(json.loads(self.favorites.read_text()), ["22"])
+        self.b.toggleFavorite("22")
+        self.assertEqual(self.b.favorites, [])
+
+    def test_monitors_from_parameter(self):
+        self.assertEqual([m["name"] for m in self.b.monitors], ["DP-1", "DP-2"])
+        self.assertEqual(sorted(self.services), ["DP-1", "DP-2"])
+        self.assertEqual(self.b.monitor, "DP-1")
+
+    def test_monitor_labels_by_position(self):
+        from PyQt6.QtCore import QRect, QSize
+
+        class Screen:
+            def __init__(self, name, x, w, h): self._name, self._x, self._w, self._h = name, x, w, h
+            def name(self): return self._name
+            def geometry(self): return QRect(self._x, 0, self._w, self._h)
+            def size(self): return QSize(self._w, self._h)
+
+        two = monitor_list([Screen("DP-2", 2560, 1920, 1080), Screen("DP-1", 0, 2560, 1440)])
+        self.assertEqual([(m["name"], m["label"]) for m in two], [("DP-1", "Left – DP-1"), ("DP-2", "Right – DP-2")])
+        self.assertEqual(monitor_list([Screen("HDMI-A-1", 0, 1920, 1080)])[0]["label"], "HDMI-A-1")
+        self.assertEqual(monitor_list([Screen("bad name/1", 0, 1, 1), Screen("DP-1", 1, 1, 1)])[0]["name"], "DP-1")
+        three = monitor_list([Screen("A", 0, 1, 1), Screen("B", 1, 1, 1), Screen("C", 2, 1, 1)])
+        self.assertEqual([m["label"] for m in three], ["Screen 1 – A", "Screen 2 – B", "Screen 3 – C"])
+
+    def test_new_wallpapers_on_top(self):
+        self.seen.write_text(json.dumps({"11": 0}))   # not the first run: b is new
+        self.b.reload()
+        self.assertEqual([(w["id"], w["isNew"]) for w in self.b.wallpapers], [("22", True), ("11", False)])
+
+    def test_version(self):
+        from wallora import __version__
+        self.assertEqual(self.b.version, __version__)
+
+    # --- delete ------------------------------------------------------------
+    def test_delete_blocked_for_running_wallpaper(self):
+        messages = []
+        self.b.message.connect(messages.append)
+        self.b.deleteWallpaper("11")   # running on DP-1
+        self.assertEqual(self.b.pendingDeletes, [])
+        self.assertEqual(self.opened, [])
+        self.assertIn("is running on", messages[0])
+
+    def test_delete_waits_for_unsubscribe_then_removes(self):
+        messages = []
+        self.b.message.connect(messages.append)
+        self.b.deleteWallpaper("22")
+        self.assertEqual(self.b.pendingDeletes, ["22"])
+        self.assertEqual(self.opened, ["https://steamcommunity.com/sharedfiles/filedetails/?id=22"])
+        self.b._check_subscriptions()           # still subscribed: nothing happens
+        self.assertTrue((self.ws / "22").exists())
+        self.acf.write_text(acf_with("11"))      # unsubscribed in Steam
+        self.b._check_subscriptions()
+        self.assertFalse((self.ws / "22").exists())
+        self.assertEqual(self.b.pendingDeletes, [])
+        self.assertNotIn("22", [w["id"] for w in self.b.wallpapers])
+        self.assertIn("deleted", messages[-1])
+
+    def test_delete_without_readable_subscription_file_deletes_nothing(self):
+        self.b.deleteWallpaper("22")
+        self.acf.write_text("broken")
+        self.b._check_subscriptions()
+        self.assertTrue((self.ws / "22").exists())
+        self.assertEqual(self.b.pendingDeletes, ["22"])
+
+    def test_delete_discards_preview_without_closing(self):
+        closed = []
+        self.b.closeRequested.connect(lambda: closed.append(1))
+        self.b.select("22"); pump(400)
+        self.b.deleteWallpaper("22")
+        self.assertFalse(self.b.previewActive)
+        self.assertEqual(self.b.selectedId, "")
+        self.assertEqual(closed, [])
+
+    def test_delete_when_steam_cannot_open(self):
+        backend.open_in_steam = lambda url: False
+        messages = []
+        self.b.message.connect(messages.append)
+        self.b.deleteWallpaper("22")
+        self.assertEqual(self.b.pendingDeletes, [])
+        self.assertEqual(messages, ["Could not open Steam."])
+
+    def test_steam_paths_stored_for_the_runner(self):
+        workshop = Path(self.tmp.name) / "lib/steamapps/workshop/content/431960"
+        workshop.mkdir(parents=True)
+        (workshop.parents[2] / "common/wallpaper_engine/assets").mkdir(parents=True)
+        self.make_backend(workshop_dir=workshop)
+        text = self.config.read_text()
+        self.assertIn(f"steam.workshop={workshop}\n", text)
+        self.assertIn(f"steam.assets={workshop.parents[2]}/common/wallpaper_engine/assets\n", text)
+        self.assertIn("DP-1=11\n", text)
+
+    def test_cancel_delete(self):
+        self.b.deleteWallpaper("22")
+        self.b.cancelDelete()
+        self.assertEqual(self.b.pendingDeletes, [])
+        self.acf.write_text(acf_with("11"))
+        self.b._check_subscriptions()
+        self.assertTrue((self.ws / "22").exists())
+
+    # --- language ----------------------------------------------------------
+    def test_switch_language(self):
+        changes = []
+        self.b.languageChanged.connect(lambda: changes.append(1))
+        self.assertEqual(self.b.t["Apply"], "Apply")
+        self.b.language = "de"
+        self.assertEqual(changes, [1])
+        self.assertEqual(self.b.t["Apply"], "Übernehmen")
+        self.assertEqual([m["label"] for m in self.b.monitors], ["Links – DP-1", "Rechts – DP-2"])
+        messages = []
+        self.b.message.connect(messages.append)
+        self.b.deleteWallpaper("11")
+        self.assertIn("läuft gerade auf Links – DP-1", messages[0])
+
+    def test_language_is_saved(self):
+        self.b.language = "de"
+        self.assertEqual(self.make_backend().language, "de")
+
+    def test_unknown_language_ignored(self):
+        self.b.language = "xx"
+        self.assertEqual(self.b.language, "en")
+
+
+class QmlTest(Fixture, unittest.TestCase):
+    """The real Main.qml against a backend with fake services."""
+
+    def load(self):
+        engine = QQmlApplicationEngine()
+        warnings = []
+        engine.warnings.connect(lambda ws: warnings.extend(w.toString() for w in ws))
+        engine.rootContext().setContextProperty("app", self.b)
+        engine.rootContext().setContextProperty("assetsUrl", QUrl.fromLocalFile(str(ASSETS)).toString())
+        engine.load(QUrl.fromLocalFile(str(MAIN_QML)))
+        pump(300)
+        self.addCleanup(lambda: [o.deleteLater() for o in engine.rootObjects()] and pump(50))
+        return engine, warnings
+
+    def test_loads_without_warnings(self):
+        engine, warnings = self.load()
+        self.assertTrue(engine.rootObjects(), warnings)
+        self.assertEqual(warnings, [])
+
+    def test_language_switches_live(self):
+        from PyQt6.QtQuick import QQuickItem
+        engine, _ = self.load()
+        window = engine.rootObjects()[0]
+
+        def texts():
+            return {o.property("text") for o in window.findChildren(QQuickItem)
+                    if o.metaObject().className().startswith("QQuickText")}
+        self.assertIn("Settings", texts())
+        self.b.language = "de"
+        pump(100)
+        self.assertIn("Einstellungen", texts())
+        self.assertNotIn("Settings", texts())
+
+
+if __name__ == "__main__":
+    unittest.main()

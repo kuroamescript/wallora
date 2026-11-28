@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wallora"
+dynamic = ["version"]
+description = "Pick Wallpaper Engine wallpapers on Linux, with live preview."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["PyQt6>=6.9"]
+authors = [{ name = "kuroamescript" }]
+keywords = ["wallpaper", "wallpaper-engine", "linux", "steam-workshop", "qml"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Desktop Environment",
+]
+
+[project.urls]
+Homepage = "https://github.com/kuroamescript/wallora"
+Issues = "https://github.com/kuroamescript/wallora/issues"
+Changelog = "https://github.com/kuroamescript/wallora/blob/main/CHANGELOG.md"
+
+[tool.setuptools.dynamic]
+version = { attr = "wallora.__version__" }
+
+[tool.setuptools.package-data]
+wallora = ["qml/*.qml", "qml/qmldir", "qml/icons/*.svg", "assets/*.png"]

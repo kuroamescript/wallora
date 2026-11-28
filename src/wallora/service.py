@@ -1,0 +1,116 @@
+"""Live preview and safe apply for ONE monitor.
+
+Preview: stop the monitor's systemd user unit and run linux-wallpaperengine as a child process.
+Apply:   write the config, (re)start the unit, check it after a few seconds, roll back on failure.
+"""
+import ctypes, signal, subprocess, time
+from pathlib import Path
+
+from . import catalog, config
+
+UNIT_TEMPLATE = "wallora-wallpaper@{}.service"
+CHECK_SECONDS = 8
+PR_SET_PDEATHSIG = 1
+
+
+def _systemctl(*args):
+    return subprocess.run(["systemctl", "--user", *args], capture_output=True, text=True)
+
+
+_prctl = ctypes.CDLL(None, use_errno=True).prctl  # resolve up front: no dlopen in the child after fork
+
+
+def _die_with_parent():
+    _prctl(PR_SET_PDEATHSIG, signal.SIGTERM)
+
+
+def _start_renderer(cmd):
+    # PDEATHSIG fires when the calling THREAD exits, so this must only be called from the GUI thread.
+    return subprocess.Popen(cmd, preexec_fn=_die_with_parent, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+class WallpaperService:
+    def __init__(self, monitor, config_path, workshop_dir, systemctl=_systemctl, start=_start_renderer,
+                 wait=time.sleep):
+        self.monitor, self.config_path, self.workshop_dir = monitor, Path(config_path), Path(workshop_dir)
+        self.unit = UNIT_TEMPLATE.format(monitor)
+        self._systemctl, self._start, self._wait = systemctl, start, wait
+        self._process = None
+        self.preview_active = False
+
+    def _config(self):
+        return config.read_text(self.config_path)
+
+    def _flags(self):
+        return (config.get_value(self._config(), f"{self.monitor}.opts")
+                or config.options_to_flags(config.DEFAULT_OPTIONS))
+
+    def _command(self, wallpaper_id):
+        # Full folder path and assets dir: the renderer itself only searches the default Steam locations.
+        # Per-output flags such as --scaling must come after --screen-root/--bg to apply to that output.
+        assets = catalog.assets_dir(self.workshop_dir)
+        return ["linux-wallpaperengine", *(["--assets-dir", str(assets)] if assets.is_dir() else []),
+                "--screen-root", self.monitor, "--bg", str(self.workshop_dir / wallpaper_id), *self._flags().split()]
+
+    def _stop_process(self):
+        process, self._process = self._process, None
+        if process and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+    def preview(self, wallpaper_id):
+        """Start the preview; False if it could not start at all (the unit is then running again)."""
+        if not self.preview_active:
+            self._systemctl("stop", self.unit)
+            self.preview_active = True
+        self._stop_process()
+        try:
+            self._process = self._start(self._command(wallpaper_id))
+        except OSError:
+            self.cancel()
+            return False
+        return True
+
+    def preview_running(self):
+        return self._process is not None and self._process.poll() is None
+
+    def cancel(self):
+        self._stop_process()
+        if self.preview_active:
+            self.preview_active = False
+            if config.get_value(self._config(), self.monitor):   # nothing to restore on a fresh monitor
+                self._systemctl("start", self.unit)
+
+    def _restart_count(self):
+        out = self._systemctl("show", "-p", "NRestarts", "--value", self.unit).stdout.strip()
+        return int(out or 0)
+
+    def apply(self, wallpaper_id=None, flags=None):
+        """Persist the change and verify the unit survives it; restore the old config otherwise."""
+        self._stop_process()
+        self.preview_active = False
+        old = self._config()
+        new = old
+        if wallpaper_id is not None:
+            new = config.set_value(new, self.monitor, wallpaper_id)
+        if flags is not None:
+            new = config.set_value(new, f"{self.monitor}.opts", flags)
+        config.write_text(self.config_path, new)
+        if not config.get_value(new, self.monitor):   # options for a screen without wallpaper: nothing to run yet
+            return True
+        self._systemctl("enable", self.unit)   # start again after the next login
+        self._systemctl("restart", self.unit)
+        before = self._restart_count()
+        self._wait(CHECK_SECONDS)
+        if self._systemctl("is-active", "--quiet", self.unit).returncode == 0 and self._restart_count() == before:
+            return True
+        config.write_text(self.config_path, old)
+        if config.get_value(old, self.monitor):
+            self._systemctl("restart", self.unit)
+        else:
+            self._systemctl("disable", "--now", self.unit)
+        return False

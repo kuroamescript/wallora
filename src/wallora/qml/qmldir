@@ -1,0 +1,11 @@
+singleton Theme 1.0 Theme.qml
+SvgIcon 1.0 SvgIcon.qml
+Badge 1.0 Badge.qml
+LiveBadge 1.0 LiveBadge.qml
+ActionButton 1.0 ActionButton.qml
+Thumbnail 1.0 Thumbnail.qml
+TitleBar 1.0 TitleBar.qml
+Sidebar 1.0 Sidebar.qml
+WallpaperList 1.0 WallpaperList.qml
+DetailPanel 1.0 DetailPanel.qml
+SettingsPage 1.0 SettingsPage.qml

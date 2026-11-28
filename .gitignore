@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+
+# Local configuration and secrets
+.env
+.env.*
+*.key
+*.pem
+secrets.*
+credentials.*
+
+# Caches, logs, temporary files
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.log
+*.tmp
+*.swp
+*~
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.code-workspace
+.DS_Store

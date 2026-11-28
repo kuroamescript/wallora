@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in Wallora doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: wallpaper
+    attributes:
+      label: Workshop wallpaper
+      description: Link or ID of the wallpaper, if the problem only happens with one wallpaper.
+  - type: input
+    id: version
+    attributes:
+      label: Wallora version
+      description: Shown at the bottom of the Settings tab.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distribution, desktop environment and Wayland/X11, graphics card.
+      placeholder: "Arch Linux, KDE Plasma 6.3 (Wayland), AMD RX 7800 XT"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log output
+      description: "Optional: output of `journalctl --user -u 'wallora-wallpaper@*' --since -10min` or of Wallora started from a terminal."
+      render: text

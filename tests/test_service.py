@@ -1,0 +1,160 @@
+import subprocess, tempfile, time, unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from wallora.service import WallpaperService
+
+
+class FakeSystemctl:
+    def __init__(self):
+        self.calls, self.active, self.restarts = [], True, 0
+        self.crash_after_restart = 0   # simulated crash: NRestarts grows after the restart
+
+    def __call__(self, *args):
+        self.calls.append(args)
+        if args[0] == "show":
+            return SimpleNamespace(stdout=f"{self.restarts}\n", returncode=0)
+        if args[0] == "is-active":
+            return SimpleNamespace(stdout="", returncode=0 if self.active else 3)
+        return SimpleNamespace(stdout="", returncode=0)
+
+    def verbs(self):
+        return [a[0] for a in self.calls if a[0] in ("stop", "start", "restart", "enable", "disable")]
+
+
+class ServiceTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.config = Path(self.tmp.name) / "wallpapers.conf"
+        self.config.write_text("DP-2=1\n")
+        self.systemctl = FakeSystemctl()
+        self.commands, self.processes, self.waits = [], [], []
+        self.program = ["sleep", "60"]
+
+        def start(cmd):
+            self.commands.append(cmd)
+            process = subprocess.Popen(self.program)
+            self.processes.append(process)
+            return process
+
+        def wait(seconds):
+            self.waits.append(seconds)
+            self.systemctl.restarts += self.systemctl.crash_after_restart
+
+        self.workshop = Path(self.tmp.name) / "steamapps/workshop/content/431960"
+        self.service = WallpaperService("DP-2", self.config, self.workshop,
+                                        systemctl=self.systemctl, start=start, wait=wait)
+
+    def tearDown(self):
+        for process in self.processes:
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+        self.tmp.cleanup()
+
+    def test_preview_stops_unit_once_and_replaces_process(self):
+        self.service.preview("5")
+        self.service.preview("6")
+        self.assertEqual(self.systemctl.verbs(), ["stop"])
+        self.assertIsNotNone(self.processes[0].poll())
+        self.assertIsNone(self.processes[1].poll())
+        self.assertIn(str(self.workshop / "6"), self.commands[-1])
+
+    def test_cancel_restarts_unit_and_keeps_config(self):
+        self.service.preview("5")
+        self.service.cancel()
+        self.assertIsNotNone(self.processes[0].poll())
+        self.assertEqual(self.systemctl.calls[-1], ("start", "wallora-wallpaper@DP-2.service"))
+        self.assertEqual(self.config.read_text(), "DP-2=1\n")
+        self.assertFalse(self.service.preview_active)
+
+    def test_cancel_without_preview_does_nothing(self):
+        self.service.cancel()
+        self.assertEqual(self.systemctl.verbs(), [])
+
+    def test_cancel_on_fresh_monitor_starts_nothing(self):
+        self.config.write_text("")
+        self.service.preview("5")
+        self.service.cancel()
+        self.assertEqual(self.systemctl.verbs(), ["stop"])
+
+    def test_apply_enables_and_verifies(self):
+        self.service.preview("7")
+        self.assertTrue(self.service.apply(wallpaper_id="7"))
+        self.assertEqual(self.config.read_text(), "DP-2=7\n")
+        self.assertEqual(self.waits, [8])
+        self.assertIsNotNone(self.processes[0].poll())
+        self.assertEqual(self.systemctl.verbs()[-2:], ["enable", "restart"])
+        self.assertFalse(self.service.preview_active)
+
+    def test_apply_creates_missing_config(self):
+        self.config.unlink()
+        self.assertTrue(self.service.apply(wallpaper_id="7"))
+        self.assertEqual(self.config.read_text(), "DP-2=7\n")
+
+    def test_apply_crash_rolls_back(self):
+        self.systemctl.crash_after_restart = 1
+        self.assertFalse(self.service.apply(wallpaper_id="7"))
+        self.assertEqual(self.config.read_text(), "DP-2=1\n")
+        self.assertEqual(self.systemctl.verbs()[-2:], ["restart", "restart"])
+
+    def test_apply_crash_on_fresh_monitor_disables_unit(self):
+        self.config.write_text("")
+        self.systemctl.crash_after_restart = 1
+        self.assertFalse(self.service.apply(wallpaper_id="7"))
+        self.assertEqual(self.config.read_text(), "")
+        self.assertEqual(self.systemctl.calls[-1], ("disable", "--now", "wallora-wallpaper@DP-2.service"))
+
+    def test_apply_inactive_rolls_back(self):
+        self.systemctl.active = False
+        self.assertFalse(self.service.apply(flags="--silent --scaling fit"))
+        self.assertEqual(self.config.read_text(), "DP-2=1\n")
+
+    def test_flags_are_passed_to_the_renderer(self):
+        self.config.write_text("DP-2=1\nDP-2.opts=--volume 40 --fps 60\n")
+        self.service.preview("5")
+        # per-output flags must follow --bg, otherwise linux-wallpaperengine ignores e.g. --scaling
+        self.assertEqual(self.commands[0], ["linux-wallpaperengine", "--screen-root", "DP-2",
+                                            "--bg", str(self.workshop / "5"), "--volume", "40", "--fps", "60"])
+
+    def test_default_flags(self):
+        self.service.preview("5")
+        self.assertEqual(self.commands[0][-3:], ["--silent", "--scaling", "fill"])
+
+    def test_assets_dir_passed_when_present(self):
+        assets = Path(self.tmp.name) / "steamapps/common/wallpaper_engine/assets"
+        assets.mkdir(parents=True)
+        self.service.preview("5")
+        self.assertEqual(self.commands[0][1:3], ["--assets-dir", str(assets)])
+
+    def test_options_on_monitor_without_wallpaper_are_just_saved(self):
+        self.config.write_text("")
+        self.assertTrue(self.service.apply(flags="--silent --scaling fit"))
+        self.assertEqual(self.config.read_text(), "DP-2.opts=--silent --scaling fit\n")
+        self.assertEqual(self.systemctl.verbs(), [])
+
+    def test_start_failure_restores_unit(self):
+        def broken(cmd):
+            raise FileNotFoundError("linux-wallpaperengine")
+        self.service._start = broken
+        self.assertFalse(self.service.preview("5"))
+        self.assertEqual(self.systemctl.verbs(), ["stop", "start"])
+        self.assertFalse(self.service.preview_active)
+
+    def test_die_with_parent_loads_no_library_in_child(self):
+        import ctypes
+        from unittest import mock
+        from wallora import service
+        with mock.patch.object(ctypes, "CDLL", side_effect=AssertionError("dlopen after fork")):
+            service._die_with_parent()
+
+    def test_preview_process_dies(self):
+        self.program = ["false"]
+        self.service.preview("5")
+        time.sleep(0.3)
+        self.assertFalse(self.service.preview_running())
+        self.assertTrue(self.service.preview_active)
+
+
+if __name__ == "__main__":
+    unittest.main()

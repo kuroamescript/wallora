@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes to Wallora are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-28
+
+First public development release.
+
+### Added
+
+- Browse your Wallpaper Engine wallpapers from the Steam Workshop in a list or grid, with animated previews, search and favorites.
+- Live preview: click a wallpaper and it plays on your desktop right away. Apply keeps it, Cancel brings back the previous one.
+- Safe apply: if a wallpaper crashes within the first seconds, the previous one is restored automatically.
+- A separate wallpaper for every screen. Screens are detected automatically.
+- Per-screen settings for sound, volume, frame rate, scaling and pausing while a fullscreen app runs.
+- Newly subscribed wallpapers are marked as new and shown at the top for three days.
+- Delete wallpapers: Wallora opens the Workshop page so you can unsubscribe, then removes the files.
+- English and German user interface, switchable in the settings.
+- Applied wallpapers start again automatically after you log in.
+- Installer that works without root rights.
+
+### Known Issues
+
+- Wallpapers with animated characters ("puppet" models) can look distorted, because linux-wallpaperengine can't animate them yet. Wallora marks these wallpapers with a warning sign.
+- Some scenes look different from Wallpaper Engine on Windows or stay black. This depends on linux-wallpaperengine.
+- Deleting needs one click in Steam: subscriptions can't be removed without your Steam login.
+- The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
+- So far only tested on KDE Plasma 6 (Wayland).
+
+[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/kuroamescript/wallora/releases/tag/v0.1.0

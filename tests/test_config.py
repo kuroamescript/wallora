@@ -1,0 +1,66 @@
+import tempfile, unittest
+from pathlib import Path
+
+from wallora.config import (DEFAULT_OPTIONS, NEW_FOR_SECONDS, data_dir, flags_to_options, get_value, load_favorites,
+                            options_to_flags, read_text, save_favorites, set_value, update_seen)
+
+TEXT = "# x\nDP-1=1\nDP-2=2\n"
+
+
+class ConfigFileTest(unittest.TestCase):
+    def test_get_value(self):
+        self.assertEqual(get_value(TEXT, "DP-2"), "2")
+        self.assertIsNone(get_value(TEXT, "DP-3"))
+
+    def test_key_prefix_does_not_match(self):
+        self.assertIsNone(get_value("DP-1.opts=--silent\n", "DP-1"))
+
+    def test_set_value_replaces_and_keeps_comments(self):
+        self.assertEqual(set_value(TEXT, "DP-1", "9"), "# x\nDP-1=9\nDP-2=2\n")
+
+    def test_set_value_appends(self):
+        self.assertTrue(set_value(TEXT, "DP-1.opts", "--silent").endswith("DP-1.opts=--silent\n"))
+
+    def test_missing_file_reads_as_empty(self):
+        self.assertEqual(read_text(Path(tempfile.gettempdir()) / "wallora-does-not-exist.conf"), "")
+
+
+class OptionsTest(unittest.TestCase):
+    def test_defaults_match_the_renderer(self):
+        self.assertEqual(options_to_flags(DEFAULT_OPTIONS), "--silent --scaling fill")
+
+    def test_round_trip(self):
+        options = dict(DEFAULT_OPTIONS, sound=True, volume=40, fps=60, scaling="fit", fullscreen_pause=False)
+        self.assertEqual(options_to_flags(options), "--volume 40 --scaling fit --fps 60 --no-fullscreen-pause")
+        self.assertEqual(flags_to_options(options_to_flags(options)), options)
+        self.assertEqual(flags_to_options(None), DEFAULT_OPTIONS)
+
+
+class DataFilesTest(unittest.TestCase):
+    def test_favorites_round_trip_and_broken_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "sub" / "favorites.json"
+            self.assertEqual(load_favorites(path), set())
+            save_favorites(path, {"1", "2"})
+            self.assertEqual(load_favorites(path), {"1", "2"})
+            path.write_text("{broken")
+            self.assertEqual(load_favorites(path), set())
+
+    def test_seen_first_run_marks_nothing_new(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "seen.json"
+            self.assertEqual(update_seen(path, ["1", "2"], 1000), {"1": 0, "2": 0})
+            self.assertEqual(update_seen(path, ["1", "2", "3"], 5000), {"1": 0, "2": 0, "3": 5000})
+            # kept on the next start; removed IDs are dropped
+            self.assertEqual(update_seen(path, ["3"], 9000), {"3": 5000})
+
+    def test_new_for_three_days(self):
+        self.assertEqual(NEW_FOR_SECONDS, 3 * 24 * 3600)
+
+    def test_data_dir(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(data_dir(Path(d)), Path(d) / "wallora")
+
+
+if __name__ == "__main__":
+    unittest.main()

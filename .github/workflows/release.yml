@@ -1,0 +1,80 @@
+name: Release
+
+# Only an explicitly pushed version tag (e.g. v1.2.0) creates a release – normal commits never do.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag, version and changelog
+        run: python3 scripts/release.py check "$GITHUB_REF_NAME"
+
+      - name: Build release archive
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir dist
+          git archive --format=tar.gz --prefix="wallora-$version/" -o "dist/wallora-$version.tar.gz" "$GITHUB_REF_NAME"
+          (cd dist && sha256sum "wallora-$version.tar.gz" > SHA256SUMS)
+
+      - name: Verify release archive
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          (cd dist && sha256sum -c SHA256SUMS)
+          tar -xzf "dist/wallora-$version.tar.gz" -C "$RUNNER_TEMP"
+          root="$RUNNER_TEMP/wallora-$version"
+          test -x "$root/install.sh"
+          test -x "$root/packaging/wallora-wallpaper"
+          grep -q "__version__ = \"$version\"" "$root/src/wallora/__init__.py"
+          test ! -e "$root/tests"
+
+      - name: Write release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          date=$(sed -n "s/^## \[$version\] - //p" CHANGELOG.md)
+          {
+            echo "Released $date."
+            echo
+            python3 scripts/release.py notes "$version"
+            echo
+            echo "### Supported platforms"
+            echo
+            echo "Linux with a systemd user session. Tested on KDE Plasma 6 (Wayland). Requires Wallpaper Engine (Steam), linux-wallpaperengine and PyQt6 with Qt 6.9 or newer."
+            echo
+            echo "### Installation"
+            echo
+            echo '```bash'
+            echo "tar xzf wallora-$version.tar.gz"
+            echo "cd wallora-$version"
+            echo "./install.sh"
+            echo '```'
+            echo
+            echo "### SHA-256"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } > release-notes.md
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          prerelease=""
+          case "$version" in 0.*|*-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "Wallora $version" --notes-file release-notes.md $prerelease
