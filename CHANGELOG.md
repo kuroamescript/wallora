@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
 ### Added
 
 - Support for [wallora-renderer](https://github.com/kuroamescript/wallora-renderer), a version of linux-wallpaperengine that shows animated characters ("puppet" models) correctly. Wallora uses it automatically when it is installed and falls back to linux-wallpaperengine otherwise.
@@ -29,6 +31,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - A wallpaper can no longer be deleted while it is set for a screen that is unplugged right now.
 - Resolution and length of video wallpapers now appear once ffmpeg is installed, even if Wallora was started without it before.
 - Broken options edited by hand in `wallpapers.conf` no longer break the settings page.
+
+### Known Issues
+
+- Some scenes still look different from Wallpaper Engine on Windows or stay black. Wallora marks them when the renderer reports errors.
+- With the official linux-wallpaperengine, animated characters look distorted; wallora-renderer animates them. Character physics (cloth, hair) isn't simulated yet.
+- Web wallpapers are not listed: linux-wallpaperengine crashes or shows a black screen with them.
+- Deleting needs one click in Steam: subscriptions can't be removed without your Steam login.
+- So far only tested on KDE Plasma 6 (Wayland).
 
 ## [0.1.0] - 2026-11-28
 
@@ -55,5 +65,6 @@ First public development release.
 - The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
 - So far only tested on KDE Plasma 6 (Wayland).
 
-[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/kuroamescript/wallora/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kuroamescript/wallora/releases/tag/v0.1.0

@@ -480,7 +480,7 @@ def main():
     backend = Backend(service_factory=FakeService, workshop_dir=workshop, config_path=work / "wallpapers.conf",
                       favorites_path=work / "favorites.json", cache_path=work / "catalog.json",
                       seen_path=work / "seen.json", monitors=monitors, acf_path=work / "none.acf",
-                      settings_path=work / "settings.json", language="en")
+                      settings_path=work / "settings.json", language="en", renderer="wallora-renderer")
     backend.toggleFavorite(ids[2])
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("app", backend)

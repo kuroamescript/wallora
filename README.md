@@ -17,9 +17,9 @@
 
 Wallora is a desktop app for people who own [Wallpaper Engine](https://store.steampowered.com/app/431960/) on Steam but use Linux.
 It lists the wallpapers you subscribed to in the Steam Workshop, plays each one on your desktop as soon as you click it, and keeps it when you press **Apply**.
-The wallpapers themselves are rendered by [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine).
+The wallpapers themselves are rendered by [wallora-renderer](https://github.com/kuroamescript/wallora-renderer), a version of [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine) with fixes that aren't in the official one yet (animated characters, more Workshop shaders). Wallora also works with the official linux-wallpaperengine.
 
-**Current version: 0.1.0** (development release) · [Download](https://github.com/kuroamescript/wallora/releases) · [Changelog](CHANGELOG.md)
+**Current version: 0.2.0** (development release) · [Download](https://github.com/kuroamescript/wallora/releases) · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -29,6 +29,8 @@ The wallpapers themselves are rendered by [linux-wallpaperengine](https://github
 - Newly subscribed wallpapers are marked as new and shown at the top
 - Per-screen settings: sound, volume, frame rate, scaling, pause while a fullscreen app runs
 - **Safe apply**: a wallpaper that crashes right away is replaced by the previous one
+- **Animated characters** ("puppet" models) and many more Workshop wallpapers display correctly with wallora-renderer
+- **Problem detection**: wallpapers for which the renderer reports errors get a warning sign, and **Report problem** opens a prefilled bug report
 - Delete wallpapers together with their Workshop subscription
 - English and German interface
 - Applied wallpapers start again automatically after login
@@ -44,7 +46,7 @@ The wallpapers themselves are rendered by [linux-wallpaperengine](https://github
 - **Linux** with a systemd user session
 - **Desktop:** tested on KDE Plasma 6 (Wayland). Other desktops that linux-wallpaperengine supports may work but are untested. GNOME on Wayland is not supported by linux-wallpaperengine.
 - **Wallpaper Engine** bought and installed through Steam (it provides the Workshop wallpapers and shared assets)
-- **[linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine)**
+- **A renderer:** [wallora-renderer](https://github.com/kuroamescript/wallora-renderer) (recommended) or the official [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine)
 - **Python 3.10+** and **PyQt6** with **Qt 6.9 or newer** (Qt Quick and Qt SVG)
 - **ffmpeg** (optional, shows resolution and length of video wallpapers)
 
@@ -52,21 +54,24 @@ On Arch Linux and Arch-based distributions:
 
 ```bash
 sudo pacman -S --needed python-pyqt6 qt6-declarative qt6-svg ffmpeg
-yay -S linux-wallpaperengine-git
+curl -LO https://github.com/kuroamescript/wallora-renderer/releases/download/v0.1.0/wallora-renderer-0.1.0-1-x86_64.pkg.tar.zst
+curl -L -o wallora-renderer.SHA256SUMS https://github.com/kuroamescript/wallora-renderer/releases/download/v0.1.0/SHA256SUMS
+sha256sum -c wallora-renderer.SHA256SUMS
+sudo pacman -U wallora-renderer-0.1.0-1-x86_64.pkg.tar.zst
 ```
 
-On other distributions, install the same components with your package manager. If your distribution ships a Qt older than 6.9, install PyQt6 with `python3 -m pip install --user "PyQt6>=6.9"` instead.
+On other distributions, install the same components with your package manager and build wallora-renderer from source as described in [its README](https://github.com/kuroamescript/wallora-renderer#readme), or install the official linux-wallpaperengine. If your distribution ships a Qt older than 6.9, install PyQt6 with `python3 -m pip install --user "PyQt6>=6.9"` instead.
 
 ## Installation
 
 Download the latest release, check it and run the installer. It installs into `~/.local` and needs no root rights.
 
 ```bash
-curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.1.0/wallora-0.1.0.tar.gz
-curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.1.0/SHA256SUMS
+curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.2.0/wallora-0.2.0.tar.gz
+curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.2.0/SHA256SUMS
 sha256sum -c SHA256SUMS
-tar xzf wallora-0.1.0.tar.gz
-cd wallora-0.1.0
+tar xzf wallora-0.2.0.tar.gz
+cd wallora-0.2.0
 ./install.sh
 ```
 
@@ -83,15 +88,15 @@ cd wallora-0.1.0
 Use **Get more wallpapers** to open the Steam Workshop. Wallpapers you subscribe to there show up in Wallora automatically.
 Sound, frame rate, scaling and the interface language are in **Settings**.
 
-Wallora stores your choice per screen in `~/.config/wallora/wallpapers.conf`. A systemd user service (`wallora-wallpaper@<screen>.service`) runs linux-wallpaperengine for every screen, so wallpapers keep running after you close Wallora.
+Wallora stores your choice per screen in `~/.config/wallora/wallpapers.conf`. A systemd user service (`wallora-wallpaper@<screen>.service`) runs the renderer for every screen, so wallpapers keep running after you close Wallora.
 
 ## Known limitations
 
-- Wallpapers with animated characters ("puppet" models) can look distorted, because linux-wallpaperengine can't animate them yet. Wallora marks them with a warning sign.
-- Some scenes look different from Wallpaper Engine on Windows or stay black; this depends on linux-wallpaperengine.
+- Some scenes still look different from Wallpaper Engine on Windows or stay black. Wallora marks wallpapers for which the renderer reports errors – please use **Report problem**, so they can be fixed.
+- With the official linux-wallpaperengine, animated characters ("puppet" models) look distorted; wallora-renderer animates them. Physics of characters (cloth, hair) isn't simulated yet.
 - Deleting a wallpaper needs one click in Steam, because subscriptions can't be removed without your Steam login.
 - Web wallpapers are not listed, because linux-wallpaperengine currently crashes or shows a black screen with them ([#628](https://github.com/Almamu/linux-wallpaperengine/issues/628), [#693](https://github.com/Almamu/linux-wallpaperengine/issues/693)).
-- The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
+- The window needs at least 1200 × 675 pixels. Below 1672 × 941 the interface is scaled down, so text gets smaller on small screens.
 
 ## Development
 
