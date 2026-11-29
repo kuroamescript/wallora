@@ -6,6 +6,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Workshop presets (saved settings for another wallpaper) are listed and play with wallora-renderer 0.3 or newer. A preset shows up once the wallpaper it belongs to is downloaded too.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

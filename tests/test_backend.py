@@ -248,6 +248,15 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertNotIn("33", [w["id"] for w in stock.wallpapers])   # the official renderer crashes on them
         self.assertEqual(next(w["type"] for w in fork.wallpapers if w["id"] == "33"), "Web")
 
+    def test_presets_only_with_wallora_renderer(self):
+        host = next(w["id"] for w in self.make_backend(language="en").wallpapers)
+        (self.ws / "34").mkdir()
+        (self.ws / "34/project.json").write_text(json.dumps({"title": "Preset", "dependency": host}))
+        stock = self.make_backend(language="en", renderer="linux-wallpaperengine", cache_path=Path(self.tmp.name) / "p1.json")
+        fork = self.make_backend(language="en", renderer="wallora-renderer", cache_path=Path(self.tmp.name) / "p2.json")
+        self.assertNotIn("34", [w["id"] for w in stock.wallpapers])   # the official renderer can't run presets
+        self.assertIn("34", [w["id"] for w in fork.wallpapers])
+
     def test_puppet_note_only_with_the_official_renderer(self):
         with mock.patch.object(catalog, "pkg_has_puppet", return_value=True):
             stock = self.make_backend(language="en", renderer="linux-wallpaperengine", cache_path=Path(self.tmp.name) / "c1.json")

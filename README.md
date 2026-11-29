@@ -31,6 +31,7 @@ The wallpapers themselves are rendered by [wallora-renderer](https://github.com/
 - **Safe apply**: a wallpaper that crashes right away is replaced by the previous one
 - **Animated characters** ("puppet" models) and many more Workshop wallpapers display correctly with wallora-renderer
 - **Web wallpapers** play with wallora-renderer 0.2 or newer
+- **Workshop presets** (saved settings for another wallpaper) play with wallora-renderer 0.3 or newer
 - **Problem detection**: wallpapers for which the renderer reports errors get a warning sign, and **Report problem** opens a prefilled bug report
 - Delete wallpapers together with their Workshop subscription
 - English and German interface
@@ -96,7 +97,7 @@ Wallora stores your choice per screen in `~/.config/wallora/wallpapers.conf`. A 
 - Some scenes still look different from Wallpaper Engine on Windows or stay black. Wallora marks wallpapers for which the renderer reports errors – please use **Report problem**, so they can be fixed.
 - With the official linux-wallpaperengine, animated characters ("puppet" models) look distorted; wallora-renderer animates them. Physics of characters (cloth, hair) isn't simulated yet.
 - Deleting a wallpaper needs one click in Steam, because subscriptions can't be removed without your Steam login.
-- Web wallpapers are only listed with wallora-renderer 0.2 or newer; the official linux-wallpaperengine currently crashes with them ([#628](https://github.com/Almamu/linux-wallpaperengine/issues/628)).
+- Web wallpapers and presets are only listed with wallora-renderer (web from 0.2, presets from 0.3); the official linux-wallpaperengine currently crashes with web wallpapers ([#628](https://github.com/Almamu/linux-wallpaperengine/issues/628)) and stops at presets ([#600](https://github.com/Almamu/linux-wallpaperengine/issues/600)).
 - The window needs at least 1200 × 675 pixels. Below 1672 × 941 the interface is scaled down, so text gets smaller on small screens.
 
 ## Development

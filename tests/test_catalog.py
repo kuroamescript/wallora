@@ -126,6 +126,20 @@ class EntriesTest(unittest.TestCase):
         page = next(x for x in entries(self.ws, self.cache) if x["title"] == "Page")
         self.assertEqual((page["type"], page["width"], page["puppet"]), ("Web", None, False))
 
+    def test_presets_are_listed_as_their_host(self):
+        (self.ws / "14").mkdir()
+        (self.ws / "14/project.json").write_text(json.dumps(
+            {"title": "Night", "dependency": "1", "preset": {"speed": 0.5}, "preview": "preview.jpg"}))
+        (self.ws / "15").mkdir()   # host not downloaded yet
+        (self.ws / "15/project.json").write_text(json.dumps({"title": "Waiting", "type": "preset", "dependency": "99"}))
+        (self.ws / "16").mkdir()   # hostile dependency
+        (self.ws / "16/project.json").write_text(json.dumps({"title": "Escape", "dependency": "../1"}))
+        result = {x["title"]: x for x in entries(self.ws, self.cache)}
+        self.assertEqual((result["Night"]["type"], result["Night"]["preset"], result["Zeta 4K"]["preset"]),
+                         ("Scene", True, False))
+        self.assertNotIn("Waiting", result)
+        self.assertNotIn("Escape", result)
+
     def test_invalid_preview_names_do_not_break_the_scan(self):
         for wallpaper_id, preview in (("10", "x\u0000.jpg"), ("11", "\ud800.jpg"), ("12", "a" * 300 + ".jpg")):
             (self.ws / wallpaper_id).mkdir()

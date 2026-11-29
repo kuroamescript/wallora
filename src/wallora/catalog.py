@@ -172,6 +172,14 @@ def _inside(folder, name):
         return None
 
 
+def _preset_host(folder, project):
+    """Folder of the wallpaper a Workshop preset runs (a preset only holds settings for it), else None."""
+    dependency, kind = str(project.get("dependency", "")), str(project.get("type", "")).lower()
+    if not (dependency.isascii() and dependency.isdigit()) or kind not in ("", "preset"):
+        return None   # an ordinary wallpaper, or a dependency that could point outside the Workshop folder
+    return folder.parent / dependency
+
+
 def _metadata(folder, kind, project):
     width = height = length = None
     puppet = False
@@ -202,12 +210,15 @@ def entries(workshop_dir, cache_path=CACHE):
         project_file = folder / "project.json"
         try:
             project = json.loads(project_file.read_text(encoding="utf-8-sig"))
-            kind = TYPES[str(project.get("type", "")).lower()]
+            host = _preset_host(folder, project)
+            # a preset's host may still be downloading; presets of presets aren't followed (no type)
+            content = json.loads((host / "project.json").read_text(encoding="utf-8-sig")) if host else project
+            kind = TYPES[str(content.get("type", "")).lower()]
             mtime = project_file.stat().st_mtime
             cached = cache.get(folder.name)
             reusable = cached and cached.get("mtime") == mtime and "puppet" in cached \
                 and not (kind == "Video" and cached.get("width") is None)   # failed probe, e.g. no ffmpeg yet
-            meta = cached if reusable else dict(_metadata(folder, kind, project), mtime=mtime)
+            meta = cached if reusable else dict(_metadata(host or folder, kind, content), mtime=mtime)
         except (OSError, ValueError, KeyError, AttributeError, TypeError, OverflowError, RecursionError):
             continue   # still downloading, broken or unsupported (e.g. application wallpapers)
         new_cache[folder.name] = meta
@@ -218,7 +229,7 @@ def entries(workshop_dir, cache_path=CACHE):
             "preview": preview.as_uri() if preview else "",
             "width": meta["width"], "height": meta["height"], "length": meta["length"], "size": meta["size"],
             "is4k": (meta["width"] or 0) >= 3840 or "4k" in title.casefold(),
-            "puppet": meta["puppet"],
+            "puppet": meta["puppet"], "preset": host is not None,
             "workshop_url": f"https://steamcommunity.com/sharedfiles/filedetails/?id={folder.name}",
         })
     if new_cache != cache:
