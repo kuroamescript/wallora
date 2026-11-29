@@ -6,9 +6,27 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
 ### Added
 
 - Workshop presets (saved settings for another wallpaper) are listed and play with wallora-renderer 0.3 or newer. A preset shows up once the wallpaper it belongs to is downloaded too.
+
+### Improved
+
+- With wallora-renderer 0.3, web wallpapers use clearly less CPU: they keep to the frame rate set in Wallora instead of running at 60 frames per second or more, and only the changed parts of the page are redrawn.
+
+### Fixed
+
+- With wallora-renderer 0.3, stopping or switching a web wallpaper no longer crashes the renderer in the background.
+
+### Known Issues
+
+- Physics of animated characters (cloth, hair) isn't simulated yet.
+- Images that a web preset brings along may not show, because web pages can't load files from disk for security reasons.
+- Some scenes can still look different from Wallpaper Engine on Windows. Please use **Report problem**.
+- Deleting needs one click in Steam: subscriptions can't be removed without your Steam login.
+- So far only tested on KDE Plasma 6 (Wayland).
 
 ## [0.3.0] - 2026-11-29
 
@@ -86,7 +104,8 @@ First public development release.
 - The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
 - So far only tested on KDE Plasma 6 (Wayland).
 
-[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/kuroamescript/wallora/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kuroamescript/wallora/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kuroamescript/wallora/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kuroamescript/wallora/releases/tag/v0.1.0
