@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
 - Web wallpapers are listed and play with wallora-renderer 0.2 or newer.
@@ -13,6 +15,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Fixed
 
 - Options are passed to the renderer as `--option=value`, which web wallpapers need (their Chromium helper processes mixed up space separated values). Existing settings keep working.
+
+### Known Issues
+
+- Physics of animated characters (cloth, hair) isn't simulated yet.
+- Some scenes can still look different from Wallpaper Engine on Windows. Please use **Report problem**.
+- Deleting needs one click in Steam: subscriptions can't be removed without your Steam login.
+- So far only tested on KDE Plasma 6 (Wayland).
 
 ## [0.2.0] - 2026-11-29
 
@@ -73,6 +82,7 @@ First public development release.
 - The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
 - So far only tested on KDE Plasma 6 (Wayland).
 
-[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kuroamescript/wallora/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kuroamescript/wallora/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kuroamescript/wallora/releases/tag/v0.1.0
