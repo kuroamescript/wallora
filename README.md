@@ -56,10 +56,10 @@ On Arch Linux and Arch-based distributions:
 
 ```bash
 sudo pacman -S --needed python-pyqt6 qt6-declarative qt6-svg ffmpeg
-curl -LO https://github.com/kuroamescript/wallora-renderer/releases/download/v0.3.0/wallora-renderer-0.3.0-1-x86_64.pkg.tar.zst
-curl -L -o wallora-renderer.SHA256SUMS https://github.com/kuroamescript/wallora-renderer/releases/download/v0.3.0/SHA256SUMS
+curl -LO https://github.com/kuroamescript/wallora-renderer/releases/download/v0.4.0/wallora-renderer-0.4.0-1-x86_64.pkg.tar.zst
+curl -L -o wallora-renderer.SHA256SUMS https://github.com/kuroamescript/wallora-renderer/releases/download/v0.4.0/SHA256SUMS
 sha256sum -c wallora-renderer.SHA256SUMS
-sudo pacman -U wallora-renderer-0.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U wallora-renderer-0.4.0-1-x86_64.pkg.tar.zst
 ```
 
 On other distributions, install the same components with your package manager and build wallora-renderer from source as described in [its README](https://github.com/kuroamescript/wallora-renderer#readme), or install the official linux-wallpaperengine. If your distribution ships a Qt older than 6.9, install PyQt6 with `python3 -m pip install --user "PyQt6>=6.9"` instead.
