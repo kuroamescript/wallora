@@ -6,6 +6,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-30
+
+### Changed
+
+- New editorial layout with text-based navigation and a tile grid, keyboard support for every control, Fira Sans and a new icon. Long wallpaper titles wrap to two lines.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
@@ -104,7 +110,8 @@ First public development release.
 - The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
 - So far only tested on KDE Plasma 6 (Wayland).
 
-[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/kuroamescript/wallora/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/kuroamescript/wallora/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kuroamescript/wallora/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kuroamescript/wallora/compare/v0.1.0...v0.2.0

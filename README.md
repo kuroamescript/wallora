@@ -19,7 +19,7 @@ Wallora is a desktop app for people who own [Wallpaper Engine](https://store.ste
 It lists the wallpapers you subscribed to in the Steam Workshop, plays each one on your desktop as soon as you click it, and keeps it when you press **Apply**.
 The wallpapers themselves are rendered by [wallora-renderer](https://github.com/kuroamescript/wallora-renderer), a version of [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine) with fixes that aren't in the official one yet (animated characters, more Workshop shaders). Wallora also works with the official linux-wallpaperengine.
 
-**Current version: 0.4.0** (development release) · [Download](https://github.com/kuroamescript/wallora/releases) · [Changelog](CHANGELOG.md)
+**Current version: 0.4.1** (development release) · [Download](https://github.com/kuroamescript/wallora/releases) · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -69,11 +69,11 @@ On other distributions, install the same components with your package manager an
 Download the latest release, check it and run the installer. It installs into `~/.local` and needs no root rights.
 
 ```bash
-curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.4.0/wallora-0.4.0.tar.gz
-curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.4.0/SHA256SUMS
+curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.4.1/wallora-0.4.1.tar.gz
+curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.4.1/SHA256SUMS
 sha256sum -c SHA256SUMS
-tar xzf wallora-0.4.0.tar.gz
-cd wallora-0.4.0
+tar xzf wallora-0.4.1.tar.gz
+cd wallora-0.4.1
 ./install.sh
 ```
 
