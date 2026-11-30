@@ -92,7 +92,7 @@ Item {
         required property var item
         readonly property bool selected: item.id === root.selectedId
         readonly property bool live: selected && app.previewActive
-        height: width + 80
+        height: width + 104
         opacity: app.pendingDeletes.indexOf(item.id) >= 0 ? 0.4 : 1
 
         Thumbnail {
@@ -123,6 +123,8 @@ Item {
             color: Theme.text
             font.pixelSize: 17
             font.weight: tile.selected ? Font.DemiBold : Font.Normal
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             elide: Text.ElideRight
         }
         Row {
@@ -210,7 +212,7 @@ Item {
         visible: root.grid
         clip: true
         cellWidth: Math.floor(width / root.columns)
-        cellHeight: cellWidth + 84
+        cellHeight: cellWidth + 108
         model: root.grid ? root.items : []
         ScrollBar.vertical: ScrollBar {
             contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.scrollbar }

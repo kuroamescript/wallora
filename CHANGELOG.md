@@ -8,10 +8,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Long wallpaper titles wrap to two lines instead of being cut off, in the detail, the tiles and the live status line.
 - The selection ring around a tile in the grid is no longer cut off at the edges.
 
 ### Improved
 
+- Buttons shrink slightly while pressed, and their hover colour eases in.
 - Every control can be used from the keyboard: Tab reaches it, Enter or Space activates it, and a visible focus ring shows where you are. Escape closes the delete dialog, and Left and Right change the volume.
 - Every control has a name that screen readers announce.
 

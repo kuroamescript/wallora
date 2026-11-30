@@ -342,7 +342,7 @@ ApplicationWindow {
                     anchors.rightMargin: 24
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 24
-                    height: 56
+                    height: 64
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
@@ -359,6 +359,8 @@ ApplicationWindow {
                                 color: Theme.text
                                 font.pixelSize: 17
                                 font.weight: Font.DemiBold
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
                                 text: window.liveItem ? app.t["“%1” is now playing on %2"].arg(window.liveItem.title).arg(window.monitorInfo.label) : ""
                             }
                             Text {

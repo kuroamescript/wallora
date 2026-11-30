@@ -12,11 +12,15 @@ Item {
     implicitWidth: content.implicitWidth + 56
     implicitHeight: 56
     opacity: active ? 1 : 0.45
+    // Press feedback: the button shrinks slightly while held, so it feels like it heard the click
+    scale: mouse.pressed ? 0.97 : 1
+    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
     Rectangle {
         id: background
         anchors.fill: parent
         radius: Theme.radiusM
+        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
         color: root.filled
                ? (root.danger ? (mouse.pressed ? Theme.dangerPressed : Theme.danger)
                               : (mouse.pressed ? Theme.accentDark : mouse.containsMouse ? Theme.accentHover : Theme.accent))

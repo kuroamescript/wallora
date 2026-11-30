@@ -23,6 +23,8 @@ Item {
             color: Theme.text
             font.pixelSize: 40
             font.weight: Font.Bold
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             elide: Text.ElideRight
         }
         Text {
