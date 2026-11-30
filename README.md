@@ -41,7 +41,7 @@ The wallpapers themselves are rendered by [wallora-renderer](https://github.com/
 |---|---|
 | ![Grid view](docs/screenshots/grid.png) | ![Settings](docs/screenshots/settings.png) |
 
-<sub>The screenshots use generated demo wallpapers.</sub>
+<sub>The screenshots show real Steam Workshop wallpapers from the author's library.</sub>
 
 ## Requirements
 
