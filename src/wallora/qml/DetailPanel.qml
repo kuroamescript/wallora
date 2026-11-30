@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 
-// Right column: large preview, title, details, actions
+// Selected wallpaper: preview left, facts and actions as text on the right. No card around it.
 Item {
     id: root
     property var item: null
@@ -9,154 +9,176 @@ Item {
     property string monitorLabel
     signal deleteClicked()
 
-    Column {
-        anchors.fill: parent
-        spacing: 0
+    Thumbnail {
+        id: preview
+        height: root.height
+        width: height * 16 / 9
+        visible: root.item !== null
+        radius: Theme.radiusM
+        source: root.item ? root.item.preview : ""
+        cornerColor: Theme.background
+    }
+    // Ring around the preview only while it plays on the desktop
+    Rectangle {
+        visible: root.live
+        x: preview.x - 3
+        y: preview.y - 3
+        width: preview.width + 6
+        height: preview.height + 6
+        radius: Theme.radiusM + 3
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.accent
+    }
+
+    Item {
+        id: info
+        x: preview.width + 40
+        width: root.width - x
+        height: root.height
         visible: root.item !== null
 
-        Item {
-            width: parent.width
-            height: width * 0.52
-            Thumbnail {
-                anchors.fill: parent
-                radius: Theme.radiusM
-                source: root.item ? root.item.preview : ""
-                cornerColor: Theme.panel
-            }
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: root.live ? -3 : -1
-                radius: root.live ? Theme.radiusM + 3 : Theme.radiusM + 1
-                color: "transparent"
-                border.width: root.live ? 3 : 1
-                border.color: root.live ? Theme.live : Theme.border
-            }
-            LiveBadge {
-                visible: root.live
-                large: true
-                text: app.t["LIVE ON %1"].arg(root.monitorLabel).toUpperCase()
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.margins: 14
-            }
-            Badge {
-                visible: root.item !== null && root.item.isNew
-                kind: "NEW"
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: 14
-            }
-        }
-
-        Item { width: 1; height: 22 }
         Text {
+            id: title
             width: parent.width
             text: root.item ? root.item.title : ""
             textFormat: Text.PlainText
             color: Theme.text
-            font.pixelSize: 29
+            font.pixelSize: 34
             font.weight: Font.Bold
             elide: Text.ElideRight
         }
-        Item { width: 1; height: 22 }
+        Text {
+            id: status
+            anchors.top: title.bottom
+            anchors.topMargin: 10
+            visible: root.live
+            text: app.t["LIVE ON %1"].arg(root.monitorLabel)
+            color: Theme.live
+            font.pixelSize: 16
+            font.weight: Font.Bold
+        }
 
-        Repeater {
-            // Length only for videos; at most one note (renderer errors before the puppet hint)
-            model: {
-                const e = root.item
-                if (!e) return []
-                const rows = [["image", app.t["Type:"], ""], ["monitor", app.t["Resolution:"], e.resolution]]
-                if (e.type === "Video") rows.push(["clock", app.t["Length:"], e.lengthText])
-                rows.push(["file", app.t["Size:"], e.sizeText])
-                if (app.problems[e.id] !== undefined) rows.push(["problem", app.t["Note:"], app.t["May look wrong on Linux"]])
-                else if (e.puppet) rows.push(["warning", app.t["Note:"], app.t["Character may look distorted on Linux"]])
-                return rows
-            }
-            delegate: Item {
-                id: row
-                required property var modelData
-                required property int index
-                readonly property bool problem: modelData[0] === "problem"
-                readonly property bool warning: modelData[0] === "warning" || problem
-                width: root.width
-                height: 39
-                SvgIcon { y: 6; name: row.warning ? "warning" : row.modelData[0]; size: 24; color: row.warning ? Theme.warnText : Theme.textSoft }
-                Text { x: 42; y: 6; text: row.modelData[1]; color: row.warning ? Theme.warnText : Theme.textSoft; font.pixelSize: 18 }
-                Badge { x: 158; y: 2; visible: row.index === 0; kind: root.item ? root.item.type : "Scene" }
-                Text {
-                    x: 158; y: 6
-                    width: root.width - 158 - (row.problem ? reportLink.width + 12 : 0)
-                    visible: row.index > 0
-                    elide: Text.ElideRight
-                    color: row.warning ? Theme.warnSoft : Theme.text
-                    font.pixelSize: 18
-                    text: row.modelData[2]
+        Column {
+            id: facts
+            anchors.top: status.visible ? status.bottom : title.bottom
+            anchors.topMargin: 22
+            width: parent.width
+            spacing: 8
+            Repeater {
+                model: {
+                    const e = root.item
+                    if (!e) return []
+                    const rows = [[app.t["Type:"], app.t[e.type] || e.type, ""],
+                                  [app.t["Resolution:"], e.resolution, ""]]
+                    if (e.type === "Video") rows.push([app.t["Length:"], e.lengthText, ""])
+                    rows.push([app.t["Size:"], e.sizeText, ""])
+                    if (app.problems[e.id] !== undefined) rows.push([app.t["Note:"], app.t["May look wrong on Linux"], "problem"])
+                    else if (e.puppet) rows.push([app.t["Note:"], app.t["Character may look distorted on Linux"], "warning"])
+                    return rows
                 }
-                MouseArea {
-                    id: noteMouse
-                    anchors.fill: parent
-                    visible: row.warning
-                    hoverEnabled: true
-                }
-                ToolTip.visible: row.warning && noteMouse.containsMouse
-                ToolTip.delay: 300
-                ToolTip.text: row.problem
-                    ? app.t["The renderer reported errors for this wallpaper during the preview.\nReport it so it can be fixed."]
-                    : app.t["Wallpaper Engine moves this character with an animated skeleton.\nThe official linux-wallpaperengine can't do that yet – with wallora-renderer it appears animated."]
-                Text {
-                    id: reportLink
-                    visible: row.problem
-                    anchors.right: parent.right
-                    y: 6
-                    text: app.t["Report problem"] + " ›"
-                    color: Theme.accentLight
-                    font.pixelSize: 18
-                    font.underline: reportMouse.containsMouse
-                    MouseArea {
-                        id: reportMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: app.reportProblem(root.item.id)
+                delegate: Row {
+                    id: row
+                    required property var modelData
+                    readonly property bool problem: modelData[2] === "problem"
+                    readonly property bool warning: modelData[2] !== ""
+                    spacing: 16
+                    Text {
+                        width: 150
+                        text: row.modelData[0]
+                        color: Theme.muted
+                        font.pixelSize: 17
+                    }
+                    Text {
+                        width: info.width - 166 - (reportLink.visible ? reportLink.width + 16 : 0)
+                        text: row.modelData[1]
+                        textFormat: Text.PlainText
+                        wrapMode: Text.WordWrap
+                        color: row.warning ? Theme.warnSoft : Theme.text
+                        font.pixelSize: 17
+                        MouseArea {
+                            id: noteMouse
+                            anchors.fill: parent
+                            visible: row.warning
+                            hoverEnabled: true
+                        }
+                        ToolTip.visible: row.warning && noteMouse.containsMouse
+                        ToolTip.delay: 300
+                        ToolTip.text: row.problem
+                            ? app.t["The renderer reported errors for this wallpaper during the preview.\nReport it so it can be fixed."]
+                            : app.t["Wallpaper Engine moves this character with an animated skeleton.\nThe official linux-wallpaperengine can't do that yet – with wallora-renderer it appears animated."]
+                    }
+                    Text {
+                        id: reportLink
+                        visible: row.problem
+                        text: app.t["Report problem"] + " ›"
+                        color: Theme.accentLight
+                        font.pixelSize: 17
+                        font.underline: reportMouse.containsMouse
+                        Clickable { label: app.t["Report problem"];
+                            id: reportMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: app.reportProblem(root.item.id)
+                        }
                     }
                 }
             }
         }
 
-        Item { width: 1; height: 18 }
-        Rectangle { width: parent.width; height: 1; color: Theme.border }
-        Item { width: 1; height: 18 }
-
+        // Actions as text, not boxes
         Row {
-            spacing: 14
-            ActionButton {
+            anchors.bottom: parent.bottom
+            spacing: 32
+            Text {
                 readonly property bool favorite: root.item !== null && app.favorites.indexOf(root.item.id) >= 0
                 text: favorite ? app.t["Favorite ✓"] : app.t["Favorite"]
-                icon: favorite ? "heart-filled" : "heart"
-                width: (root.width - 28) / 3
-                fontSize: 17
-                onClicked: app.toggleFavorite(root.item.id)
+                color: favMouse.containsMouse ? Theme.text : Theme.textSoft
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                font.underline: favMouse.containsMouse
+                Clickable { label: app.t["Favorite"];
+                    id: favMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: app.toggleFavorite(root.item.id)
+                }
             }
-            ActionButton {
+            Text {
                 text: app.t["Workshop"]
-                icon: "external"
-                width: (root.width - 28) / 3
-                fontSize: 17
-                onClicked: app.openWorkshopPage(root.item.id)
+                color: workshopMouse.containsMouse ? Theme.text : Theme.textSoft
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                font.underline: workshopMouse.containsMouse
+                Clickable { label: app.t["Workshop"];
+                    id: workshopMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: app.openWorkshopPage(root.item.id)
+                }
             }
-            ActionButton {
+            Text {
                 text: app.t["Delete"]
-                icon: "trash"
-                danger: true
-                width: (root.width - 28) / 3
-                fontSize: 17
-                onClicked: root.deleteClicked()
+                color: Theme.error
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                font.underline: deleteMouse.containsMouse
+                Clickable { label: app.t["Delete"];
+                    id: deleteMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.deleteClicked()
+                }
             }
         }
     }
 
     Text {
-        anchors.centerIn: parent
+        anchors.verticalCenter: parent.verticalCenter
         visible: root.item === null
         text: app.t["Click a wallpaper – it plays on your desktop right away"]
         color: Theme.muted

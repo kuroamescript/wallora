@@ -45,7 +45,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
     }
-    MouseArea {
+    Clickable { label: root.text;
         id: mouse
         anchors.fill: parent
         hoverEnabled: true

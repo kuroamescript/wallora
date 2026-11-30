@@ -425,6 +425,34 @@ class QmlTest(Fixture, unittest.TestCase):
         self.assertAlmostEqual(content.width() * content.scale(), 1200, delta=1)
         self.assertAlmostEqual(content.height() * content.scale(), 675, delta=1)
 
+    def test_every_control_has_a_name_and_takes_focus(self):
+        # Every control is a Clickable: Tab reaches it and a screen reader announces its name (R-32, R-39)
+        from PyQt6.QtQuick import QQuickItem
+        engine, _ = self.load()
+        window = engine.rootObjects()[0]
+        controls = [o for o in window.findChildren(QQuickItem)
+                    if o.metaObject().className().startswith("Clickable")]
+        self.assertGreater(len(controls), 10)
+        for c in controls:
+            self.assertTrue(c.property("label"), "control without accessible name")
+            self.assertTrue(c.property("activeFocusOnTab"), c.property("label"))
+
+    def test_enter_activates_the_focused_control(self):
+        # Keyboard path, not just the mouse: focus the favorites filter and press Enter
+        from PyQt6.QtQuick import QQuickItem
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtCore import Qt
+        engine, _ = self.load()
+        window = engine.rootObjects()[0]
+        favorites = next(o for o in window.findChildren(QQuickItem)
+                         if o.metaObject().className().startswith("Clickable") and o.property("label") == "Favorites")
+        favorites.forceActiveFocus()
+        pump(50)
+        self.assertFalse(window.property("favoritesOnly"))
+        QTest.keyClick(window, Qt.Key.Key_Return)
+        pump(50)
+        self.assertTrue(window.property("favoritesOnly"))
+
     def test_language_switches_live(self):
         from PyQt6.QtQuick import QQuickItem
         engine, _ = self.load()

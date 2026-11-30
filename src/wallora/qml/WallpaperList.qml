@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 
-// Wallpaper list or grid in the middle column
+// Wallpapers as a list, or as a tile grid with rhythm: rows alternate a large+small pair with a row of three
 Item {
     id: root
     property var items: []
@@ -10,13 +10,32 @@ Item {
     property string currentId
     property string emptyText: app.t["No wallpapers found"]
 
-    // renderer errors seen during a preview, or a puppet character the official renderer can't animate
+    // Groups of items per row: a pair (2 + 1 wide) followed by a row of three (1 + 1 + 1)
+    readonly property var gridRows: {
+        const pattern = [[2, 1], [1, 1, 1]]
+        const rows = []
+        let i = 0
+        let k = 0
+        while (i < root.items.length) {
+            const spans = pattern[k++ % pattern.length]
+            const row = []
+            for (const span of spans) {
+                if (i >= root.items.length) break
+                row.push({ item: root.items[i], span: span })
+                i++
+            }
+            rows.push(row)
+        }
+        return rows
+    }
+
+    // Renderer errors seen during a preview, or a puppet character the official renderer can't animate
     component WarningSign: Item {
         required property var item
         readonly property bool problem: app.problems[item.id] !== undefined
         visible: problem || item.puppet
-        width: 26; height: 26
-        SvgIcon { anchors.centerIn: parent; name: "warning"; size: 20; color: Theme.warnText }
+        width: 24; height: 24
+        SvgIcon { anchors.centerIn: parent; name: "warning"; size: 18; color: Theme.warnText }
         MouseArea { id: warningMouse; anchors.fill: parent; hoverEnabled: true }
         ToolTip.visible: warningMouse.containsMouse
         ToolTip.delay: 300
@@ -27,20 +46,21 @@ Item {
         id: toggle
         required property var item
         readonly property bool favorite: app.favorites.indexOf(item.id) >= 0
-        width: 40; height: 40
+        width: 36; height: 36
         SvgIcon {
             anchors.centerIn: parent
-            size: 30
+            size: 26
             name: toggle.favorite ? "heart-filled" : "heart"
             color: toggle.favorite ? Theme.favorite : Theme.textSoft
         }
-        MouseArea {
+        Clickable { label: app.t["Favorite"];
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             onClicked: app.toggleFavorite(toggle.item.id)
         }
     }
 
+    // One row of the list
     component Card: Item {
         id: card
         required property var item
@@ -54,14 +74,75 @@ Item {
             radius: Theme.radiusM
             color: card.fill
             border.width: card.selected ? 2 : 1
-            border.color: card.live ? Theme.live : card.selected ? Theme.accentLight : Theme.border
+            border.color: card.live ? Theme.live : card.selected ? Theme.accent : Theme.border
         }
-        MouseArea {
+        Clickable { label: card.item.title;
             id: cardMouse
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: app.select(card.item.id)
+        }
+    }
+
+    // One tile of the grid: image, title, status words under it
+    component Tile: Item {
+        id: tile
+        required property var item
+        readonly property bool selected: item.id === root.selectedId
+        readonly property bool live: selected && app.previewActive
+        height: width * 9 / 16 + 74
+        opacity: app.pendingDeletes.indexOf(item.id) >= 0 ? 0.4 : 1
+
+        Clickable { label: tile.item.title;
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: app.select(tile.item.id)
+        }
+        Thumbnail {
+            id: image
+            width: parent.width
+            height: width * 9 / 16
+            radius: Theme.radiusS
+            source: tile.item.preview
+            cornerColor: Theme.background
+        }
+        // Selection: a thin accent ring around the image
+        Rectangle {
+            visible: tile.selected
+            anchors.fill: image
+            anchors.margins: -4
+            radius: Theme.radiusS + 4
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.accent
+        }
+        Text {
+            id: tileTitle
+            anchors.top: image.bottom
+            anchors.topMargin: 14
+            width: parent.width - 40
+            text: tile.item.title
+            textFormat: Text.PlainText
+            color: Theme.text
+            font.pixelSize: 17
+            font.weight: tile.selected ? Font.DemiBold : Font.Normal
+            elide: Text.ElideRight
+        }
+        Row {
+            anchors.top: tileTitle.bottom
+            anchors.topMargin: 4
+            spacing: 14
+            LiveBadge { visible: tile.live }
+            Badge { visible: tile.item.id === root.currentId; kind: "CURRENT" }
+            Badge { visible: tile.item.isNew; kind: "NEW" }
+            WarningSign { item: tile.item }
+        }
+        FavoriteToggle {
+            item: tile.item
+            anchors.right: parent.right
+            anchors.top: tileTitle.top
+            anchors.topMargin: -6
         }
     }
 
@@ -76,7 +157,7 @@ Item {
         rightMargin: 18
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
-            contentItem: Rectangle { implicitWidth: 5; radius: 3; color: Theme.scrollbar }
+            contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.scrollbar }
         }
         delegate: Card {
             id: row
@@ -104,7 +185,7 @@ Item {
                     width: list.width - 300
                 }
                 Row {
-                    spacing: 10
+                    spacing: 14
                     LiveBadge { visible: row.live; anchors.verticalCenter: parent.verticalCenter }
                     Badge { visible: row.item.id === root.currentId; kind: "CURRENT" }
                     Badge { visible: row.item.isNew; kind: "NEW" }
@@ -120,62 +201,37 @@ Item {
         }
     }
 
-    GridView {
+    // Tile grid: rows built from gridRows, each row shares the full width
+    Flickable {
         id: gridView
         anchors.fill: parent
         visible: root.grid
-        model: root.grid ? root.items : []
         clip: true
-        reuseItems: false   // reused cells kept showing the previous cell's thumbnail
-        cellWidth: Math.floor((width - 18) / 3)
-        cellHeight: cellWidth * 0.62 + 64
+        contentHeight: gridColumn.height
         ScrollBar.vertical: ScrollBar {
-            contentItem: Rectangle { implicitWidth: 5; radius: 3; color: Theme.scrollbar }
+            contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.scrollbar }
         }
-        delegate: Item {
-            id: cell
-            required property var modelData
-            width: gridView.cellWidth
-            height: gridView.cellHeight
-            Card {
-                id: tile
-                item: cell.modelData
-                anchors.fill: parent
-                anchors.margins: 6
-                Thumbnail {
-                    x: 8; y: 8
-                    width: parent.width - 16
-                    height: width * 0.56
-                    radius: Theme.radiusS
-                    source: tile.item.preview
-                    cornerColor: tile.fill
-                }
-                Text {
-                    x: 12
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 30
-                    width: parent.width - 60
-                    text: tile.item.title
-                    textFormat: Text.PlainText
-                    color: Theme.text
-                    font.pixelSize: 16
-                    elide: Text.ElideRight
-                }
-                Row {
-                    x: 12
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 6
-                    spacing: 6
-                    LiveBadge { visible: tile.live; scale: 0.85; transformOrigin: Item.Left }
-                    Badge { visible: tile.item.id === root.currentId; kind: "CURRENT"; scale: 0.85; transformOrigin: Item.Left }
-                    Badge { visible: tile.item.isNew; kind: "NEW"; scale: 0.85; transformOrigin: Item.Left }
-                    WarningSign { item: tile.item; anchors.verticalCenter: parent.verticalCenter }
-                }
-                FavoriteToggle {
-                    item: tile.item
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: 4
+        Column {
+            id: gridColumn
+            width: gridView.width - 16
+            spacing: 32
+            Repeater {
+                model: root.grid ? root.gridRows : []
+                delegate: Row {
+                    id: rowItem
+                    required property var modelData
+                    readonly property real spanSum: modelData.reduce((sum, cell) => sum + cell.span, 0)
+                    width: gridColumn.width
+                    spacing: 22
+                    Repeater {
+                        model: rowItem.modelData
+                        delegate: Tile {
+                            required property var modelData
+                            item: modelData.item
+                            width: (rowItem.width - rowItem.spacing * (rowItem.modelData.length - 1))
+                                   * modelData.span / rowItem.spanSum
+                        }
+                    }
                 }
             }
         }

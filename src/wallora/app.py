@@ -3,7 +3,7 @@ import atexit, fcntl, signal, sys, traceback
 from pathlib import Path
 
 from PyQt6.QtCore import QTimer, QUrl
-from PyQt6.QtGui import QGuiApplication, QIcon
+from PyQt6.QtGui import QFont, QGuiApplication, QIcon
 from PyQt6.QtQml import QQmlApplicationEngine
 
 from .backend import Backend, monitor_list
@@ -37,6 +37,7 @@ def main():
     install_excepthook()
     lock = single_instance()
     qt_app = QGuiApplication(sys.argv)
+    qt_app.setFont(QFont("Fira Sans"))   # the one typeface of the UI
     if lock is None:
         print("Wallora is already running.", file=sys.stderr)
         return 0

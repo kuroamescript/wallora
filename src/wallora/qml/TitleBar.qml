@@ -1,11 +1,10 @@
 import QtQuick
 
-// Custom title bar: logo, name, tabs, window buttons – draggable
+// Top strip: logo, name and window buttons. Draggable. Navigation lives in the sidebar.
 Item {
     id: root
     property var window
-    property int tab: 0
-    implicitHeight: 82
+    implicitHeight: 60
 
     DragHandler {
         target: null
@@ -17,78 +16,39 @@ Item {
 
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: 22
+        anchors.leftMargin: 20
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 14
-        SvgIcon { name: "minimize"; size: 16; color: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
+        spacing: 12
         Image {
-            width: 50; height: 50
+            width: 36; height: 36
             anchors.verticalCenter: parent.verticalCenter
             source: assetsUrl + "/wallora-128.png"
-            sourceSize: Qt.size(100, 100)
+            sourceSize: Qt.size(72, 72)
             smooth: true
         }
         Text {
             text: "Wallora"
             color: Theme.text
-            font.pixelSize: 24
+            font.pixelSize: 20
             font.weight: Font.Bold
             anchors.verticalCenter: parent.verticalCenter
         }
     }
 
     Row {
-        anchors.left: parent.left
-        anchors.leftMargin: 426
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 20
-        Repeater {
-            model: [["image", app.t["Wallpapers"]], ["gear", app.t["Settings"]]]
-            delegate: Item {
-                id: tabItem
-                required property var modelData
-                required property int index
-                readonly property bool active: root.tab === index
-                width: label.implicitWidth + 64
-                height: 58
-                Rectangle {
-                    id: tabBackground
-                    anchors.fill: parent
-                    radius: Theme.radiusM
-                    visible: tabItem.active || tabMouse.containsMouse
-                    color: tabItem.active ? Theme.cardHover : Theme.card
-                    border.width: tabItem.active ? 1 : 0
-                    border.color: Theme.borderHover
-                }
-                Row {
-                    id: label
-                    anchors.centerIn: parent
-                    spacing: 14
-                    SvgIcon { name: tabItem.modelData[0]; size: 28; anchors.verticalCenter: parent.verticalCenter
-                              color: tabItem.active ? Theme.text : Theme.textSoft }
-                    Text { text: tabItem.modelData[1]; font.pixelSize: 20; anchors.verticalCenter: parent.verticalCenter
-                           color: tabItem.active ? Theme.text : Theme.textSoft }
-                }
-                MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: root.tab = tabItem.index }
-            }
-        }
-    }
-
-    Row {
         anchors.right: parent.right
-        anchors.rightMargin: 22
+        anchors.rightMargin: 16
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+        spacing: 4
         Repeater {
             model: ["minimize", "maximize", "close"]
             delegate: Rectangle {
                 id: windowButton
                 required property string modelData
-                width: 46; height: 40; radius: Theme.radiusS
+                width: 46; height: 36; radius: Theme.radiusS
                 color: buttonMouse.containsMouse ? (modelData === "close" ? Theme.danger : Theme.cardHover) : "transparent"
                 SvgIcon { anchors.centerIn: parent; name: windowButton.modelData; size: 20; color: Theme.textSoft }
-                MouseArea {
+                Clickable { label: modelData === "minimize" ? app.t["Minimize"] : modelData === "maximize" ? app.t["Maximize"] : app.t["Close"];
                     id: buttonMouse
                     anchors.fill: parent
                     hoverEnabled: true

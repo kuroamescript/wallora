@@ -6,11 +6,18 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Improved
+
+- Every control can be used from the keyboard: Tab reaches it, Enter or Space activates it, and a visible focus ring shows where you are. Escape closes the delete dialog, and Left and Right change the volume.
+- Every control has a name that screen readers announce.
+
 ### Changed
 
 - New, calmer look: buttons are flat without gradients or glow, the background is a neutral dark, and the violet of the app icon is used only for the selection and the main action. Status colours (live, new, warning) stay.
 - Type labels (Scene, Video, Web) are neutral grey, so colour only marks real states.
-- The LIVE dot no longer pulses.
+- LIVE is shown as a word instead of a pill, and the dot no longer pulses.
+- New editorial layout: text-based navigation and screens in the sidebar, the selected wallpaper described next to a large preview, and the wallpapers as a tile grid in varied widths. The list view is still one click away.
+- The interface uses Fira Sans, the one typeface of the app.
 
 ## [0.4.0] - 2026-11-29
 

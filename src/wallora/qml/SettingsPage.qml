@@ -27,6 +27,7 @@ Rectangle {
     component Toggle: Rectangle {
         id: toggle
         property bool checked
+        property string label: ""
         signal toggled()
         width: 58; height: 32; radius: 16
         color: checked ? Theme.accent : Theme.border
@@ -37,7 +38,7 @@ Rectangle {
             color: Theme.text
             Behavior on x { NumberAnimation { duration: 120 } }
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: toggle.toggled() }
+        Clickable { label: toggle.label; checkable: true; checked: toggle.checked; anchors.fill: parent; onClicked: toggle.toggled() }
     }
 
     component Segmented: Rectangle {
@@ -61,7 +62,7 @@ Rectangle {
                     color: active ? Theme.borderHover : segmentMouse.containsMouse ? Theme.cardHover : "transparent"
                     Text { id: segmentLabel; anchors.centerIn: parent; text: segment.modelData[1]; font.pixelSize: 17
                            color: segment.active ? Theme.text : Theme.muted }
-                    MouseArea { id: segmentMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    Clickable { id: segmentMouse; label: segment.modelData[1]; checkable: true; checked: segment.active; anchors.fill: parent; hoverEnabled: true
                                 onClicked: segmented.chosen(segment.modelData[0]) }
                 }
             }
@@ -101,7 +102,7 @@ Rectangle {
         SettingRow {
             title: app.t["Sound"]
             hint: app.t["Play the wallpaper's own music or sounds"]
-            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.sound; onToggled: root.sound = !root.sound }
+            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.sound; label: app.t["Sound"]; onToggled: root.sound = !root.sound }
         }
         SettingRow {
             title: app.t["Volume"]
@@ -110,6 +111,21 @@ Rectangle {
             Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 360; height: 32
+                // Keyboard: Tab reaches the slider, Left and Right change it in steps of 5
+                activeFocusOnTab: root.sound
+                Accessible.role: Accessible.Slider
+                Accessible.name: app.t["Volume"]
+                Keys.onLeftPressed: root.volume = Math.max(0, root.volume - 5)
+                Keys.onRightPressed: root.volume = Math.min(100, root.volume + 5)
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    radius: Theme.radiusS
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.accentLight
+                    visible: parent.activeFocus
+                }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.border }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * root.volume / 100
                             height: 6; radius: 3; color: Theme.accent }
@@ -149,7 +165,7 @@ Rectangle {
         SettingRow {
             title: app.t["Pause for fullscreen apps"]
             hint: app.t["Saves power while a game or video runs fullscreen"]
-            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.fullscreenPause
+            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.fullscreenPause; label: app.t["Pause for fullscreen apps"]
                      onToggled: root.fullscreenPause = !root.fullscreenPause }
         }
 
