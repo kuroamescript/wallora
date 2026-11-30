@@ -1,18 +1,20 @@
 import QtQuick
 
-// Small pill: "4K", "Scene", "Video", "Web", "NEW", "CURRENT" (kind doubles as translation key)
+// Small tag: "NEW", "CURRENT", "4K", or a neutral type label ("Scene", "Video", "Web").
+// Colour is reserved for real states; plain type labels stay neutral.
 Rectangle {
     id: root
     property string kind: "Scene"
-    readonly property color foreground: kind === "4K" ? Theme.warnText : kind === "Video" ? Theme.videoText
-                                      : kind === "NEW" ? Theme.newText : kind === "CURRENT" ? Theme.text : Theme.sceneText
+    readonly property color foreground: kind === "4K" ? Theme.warnText
+                                      : kind === "NEW" ? Theme.newText
+                                      : kind === "CURRENT" ? Theme.accentText : Theme.textSoft
     implicitHeight: 26
     implicitWidth: content.implicitWidth + 20
-    radius: height / 2
-    color: kind === "4K" ? Theme.warnBackground : kind === "Video" ? Theme.videoBackground
-         : kind === "NEW" ? Theme.newBackground : kind === "CURRENT" ? Theme.accent : Theme.sceneBackground
+    radius: Theme.radiusS
+    color: kind === "4K" ? Theme.warnBackground : kind === "NEW" ? Theme.newBackground
+         : kind === "CURRENT" ? Theme.accent : Theme.card
     border.width: 1
-    border.color: kind === "4K" ? Theme.warnBorder : kind === "CURRENT" ? Theme.accentLight : Qt.darker(foreground, 1.6)
+    border.color: kind === "4K" ? Theme.warnBorder : kind === "CURRENT" ? Theme.accentLight : Theme.border
 
     Row {
         id: content

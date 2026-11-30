@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 
 // Custom title bar: logo, name, tabs, window buttons – draggable
 Item {
@@ -52,18 +51,14 @@ Item {
                 readonly property bool active: root.tab === index
                 width: label.implicitWidth + 64
                 height: 58
-                RectangularShadow {
-                    anchors.fill: tabBackground; visible: tabItem.active; radius: tabBackground.radius; blur: 18
-                    color: Qt.rgba(0.45, 0.33, 1, 0.45)
-                }
                 Rectangle {
                     id: tabBackground
                     anchors.fill: parent
-                    radius: 12
+                    radius: Theme.radiusM
                     visible: tabItem.active || tabMouse.containsMouse
-                    color: tabItem.active ? "#4a36b8" : Theme.card
+                    color: tabItem.active ? Theme.cardHover : Theme.card
                     border.width: tabItem.active ? 1 : 0
-                    border.color: Theme.accentLight
+                    border.color: Theme.borderHover
                 }
                 Row {
                     id: label
@@ -90,8 +85,8 @@ Item {
             delegate: Rectangle {
                 id: windowButton
                 required property string modelData
-                width: 46; height: 40; radius: 8
-                color: buttonMouse.containsMouse ? (modelData === "close" ? "#c4304e" : Theme.cardHover) : "transparent"
+                width: 46; height: 40; radius: Theme.radiusS
+                color: buttonMouse.containsMouse ? (modelData === "close" ? Theme.danger : Theme.cardHover) : "transparent"
                 SvgIcon { anchors.centerIn: parent; name: windowButton.modelData; size: 20; color: Theme.textSoft }
                 MouseArea {
                     id: buttonMouse

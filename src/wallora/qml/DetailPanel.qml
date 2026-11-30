@@ -19,14 +19,14 @@ Item {
             height: width * 0.52
             Thumbnail {
                 anchors.fill: parent
-                radius: 14
+                radius: Theme.radiusM
                 source: root.item ? root.item.preview : ""
                 cornerColor: Theme.panel
             }
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: root.live ? -3 : -1
-                radius: root.live ? 17 : 15
+                radius: root.live ? Theme.radiusM + 3 : Theme.radiusM + 1
                 color: "transparent"
                 border.width: root.live ? 3 : 1
                 border.color: root.live ? Theme.live : Theme.border
@@ -88,7 +88,7 @@ Item {
                     width: root.width - 158 - (row.problem ? reportLink.width + 12 : 0)
                     visible: row.index > 0
                     elide: Text.ElideRight
-                    color: row.warning ? "#ffe7b0" : Theme.text
+                    color: row.warning ? Theme.warnSoft : Theme.text
                     font.pixelSize: 18
                     text: row.modelData[2]
                 }

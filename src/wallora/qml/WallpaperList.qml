@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Effects
 
 // Wallpaper list or grid in the middle column
 Item {
@@ -33,7 +32,7 @@ Item {
             anchors.centerIn: parent
             size: 30
             name: toggle.favorite ? "heart-filled" : "heart"
-            color: toggle.favorite ? "#ff6fa8" : "#cfcae8"
+            color: toggle.favorite ? Theme.favorite : Theme.textSoft
         }
         MouseArea {
             anchors.fill: parent
@@ -47,19 +46,15 @@ Item {
         required property var item
         readonly property bool selected: item.id === root.selectedId
         readonly property bool live: selected && app.previewActive
-        readonly property color fill: selected ? "#2f2482" : cardMouse.containsMouse ? Theme.cardHover : Theme.card
+        readonly property color fill: selected || cardMouse.containsMouse ? Theme.cardHover : Theme.card
         opacity: app.pendingDeletes.indexOf(item.id) >= 0 ? 0.4 : 1
-        RectangularShadow {
-            anchors.fill: cardBackground; visible: card.selected; radius: cardBackground.radius; blur: 24; spread: 1
-            color: card.live ? Qt.rgba(1, 0.31, 0.55, 0.55) : Qt.rgba(0.5, 0.38, 1, 0.6)
-        }
         Rectangle {
             id: cardBackground
             anchors.fill: parent
-            radius: 12
+            radius: Theme.radiusM
             color: card.fill
             border.width: card.selected ? 2 : 1
-            border.color: card.live ? Theme.live : card.selected ? Theme.accentLight : "#1f1a3d"
+            border.color: card.live ? Theme.live : card.selected ? Theme.accentLight : Theme.border
         }
         MouseArea {
             id: cardMouse
@@ -81,7 +76,7 @@ Item {
         rightMargin: 18
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
-            contentItem: Rectangle { implicitWidth: 5; radius: 3; color: "#4a3fa0" }
+            contentItem: Rectangle { implicitWidth: 5; radius: 3; color: Theme.scrollbar }
         }
         delegate: Card {
             id: row
@@ -92,7 +87,7 @@ Item {
             Thumbnail {
                 x: 10; y: 6
                 width: 166; height: 76
-                radius: 8
+                radius: Theme.radiusS
                 source: row.item.preview
                 cornerColor: row.fill
             }
@@ -135,7 +130,7 @@ Item {
         cellWidth: Math.floor((width - 18) / 3)
         cellHeight: cellWidth * 0.62 + 64
         ScrollBar.vertical: ScrollBar {
-            contentItem: Rectangle { implicitWidth: 5; radius: 3; color: "#4a3fa0" }
+            contentItem: Rectangle { implicitWidth: 5; radius: 3; color: Theme.scrollbar }
         }
         delegate: Item {
             id: cell
@@ -151,7 +146,7 @@ Item {
                     x: 8; y: 8
                     width: parent.width - 16
                     height: width * 0.56
-                    radius: 8
+                    radius: Theme.radiusS
                     source: tile.item.preview
                     cornerColor: tile.fill
                 }

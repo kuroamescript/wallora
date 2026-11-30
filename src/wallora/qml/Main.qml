@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Effects
 
 ApplicationWindow {
     id: window
@@ -47,12 +46,9 @@ ApplicationWindow {
     Rectangle {
         id: background
         anchors.fill: parent
-        radius: window.visibility === Window.Maximized ? 0 : 18
-        border.color: "#2a2350"
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.background2 }
-            GradientStop { position: 1; color: Theme.background }
-        }
+        radius: window.visibility === Window.Maximized ? 0 : Theme.radiusL
+        border.color: Theme.border
+        color: Theme.background
     }
 
     // --- resize at the edges (frameless window) ---
@@ -124,7 +120,7 @@ ApplicationWindow {
                     id: panel
                     anchors.fill: parent
                     anchors.bottomMargin: 86
-                    radius: 22
+                    radius: Theme.radiusL
                     color: Theme.panel
                     border.color: Theme.border
 
@@ -146,8 +142,8 @@ ApplicationWindow {
                         anchors.rightMargin: 14
                         y: 38
                         height: 54
-                        radius: 14
-                        color: "#15122c"
+                        radius: Theme.radiusM
+                        color: Theme.card
                         border.color: searchInput.activeFocus ? Theme.accent : Theme.border
                         SvgIcon { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 24; color: Theme.textSoft }
                         TextInput {
@@ -170,15 +166,15 @@ ApplicationWindow {
                         anchors.right: refreshButton.left
                         anchors.rightMargin: 14
                         y: 38
-                        width: favoritesLabel.implicitWidth + 32; height: 54; radius: 14
-                        color: window.favoritesOnly ? "#3a2e94" : favoritesMouse.containsMouse ? Theme.cardHover : "#15122c"
-                        border.color: window.favoritesOnly ? Theme.accentLight : favoritesMouse.containsMouse ? Theme.accent : Theme.border
+                        width: favoritesLabel.implicitWidth + 32; height: 54; radius: Theme.radiusM
+                        color: window.favoritesOnly || favoritesMouse.containsMouse ? Theme.cardHover : Theme.card
+                        border.color: window.favoritesOnly || favoritesMouse.containsMouse ? Theme.borderHover : Theme.border
                         Row {
                             id: favoritesLabel
                             anchors.centerIn: parent
                             spacing: 10
                             SvgIcon { name: window.favoritesOnly ? "heart-filled" : "heart"; size: 24
-                                      color: window.favoritesOnly ? "#ff8fbd" : Theme.textSoft; anchors.verticalCenter: parent.verticalCenter }
+                                      color: window.favoritesOnly ? Theme.favorite : Theme.textSoft; anchors.verticalCenter: parent.verticalCenter }
                             Text { text: app.t["Favorites"]; color: window.favoritesOnly ? Theme.text : Theme.textSoft; font.pixelSize: 17
                                    anchors.verticalCenter: parent.verticalCenter }
                         }
@@ -192,9 +188,9 @@ ApplicationWindow {
                         anchors.right: viewSwitch.left
                         anchors.rightMargin: 24
                         y: 38
-                        width: 54; height: 54; radius: 14
-                        color: refreshMouse.containsMouse ? Theme.cardHover : "#15122c"
-                        border.color: refreshMouse.containsMouse ? Theme.accent : Theme.border
+                        width: 54; height: 54; radius: Theme.radiusM
+                        color: refreshMouse.containsMouse ? Theme.cardHover : Theme.card
+                        border.color: refreshMouse.containsMouse ? Theme.borderHover : Theme.border
                         SvgIcon {
                             anchors.centerIn: parent
                             name: "refresh"; size: 26; color: Theme.textSoft
@@ -231,10 +227,10 @@ ApplicationWindow {
                                 id: viewButton
                                 required property var modelData
                                 readonly property bool active: window.grid === modelData[1]
-                                width: 72; height: 54; radius: 12
-                                color: active ? "#3a2e94" : "transparent"
+                                width: 72; height: 54; radius: Theme.radiusM
+                                color: active ? Theme.cardHover : "transparent"
                                 border.width: active ? 1 : 0
-                                border.color: Theme.accentLight
+                                border.color: Theme.borderHover
                                 SvgIcon { anchors.centerIn: parent; name: viewButton.modelData[0]; size: 28
                                           color: viewButton.active ? Theme.text : Theme.textSoft }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -264,12 +260,12 @@ ApplicationWindow {
                         anchors.right: detailPanel.right
                         anchors.bottom: detailPanel.top
                         anchors.bottomMargin: 8
-                        height: 40; radius: 10
-                        color: "#3a1424"; border.color: Theme.error
+                        height: 40; radius: Theme.radiusM
+                        color: Theme.errorBackground; border.color: Theme.error
                         Row {
                             anchors.centerIn: parent; spacing: 10
                             SvgIcon { name: "warning"; size: 20; color: Theme.error; anchors.verticalCenter: parent.verticalCenter }
-                            Text { text: app.t["This wallpaper doesn't run on Linux."]; color: "#ffd0da"; font.pixelSize: 16
+                            Text { text: app.t["This wallpaper doesn't run on Linux."]; color: Theme.errorSoft; font.pixelSize: 16
                                    anchors.verticalCenter: parent.verticalCenter }
                         }
                     }
@@ -296,7 +292,7 @@ ApplicationWindow {
                         anchors.rightMargin: 18
                         anchors.bottom: wallpaperList.bottom
                         height: 64
-                        radius: 12
+                        radius: Theme.radiusM
                         color: Theme.warnBackground
                         border.color: Theme.warnBorder
                         SvgIcon { id: pendingIcon; x: 16; anchors.verticalCenter: parent.verticalCenter; name: "trash"; size: 24; color: Theme.warnText }
@@ -311,7 +307,7 @@ ApplicationWindow {
                                 width: parent.width
                                 elide: Text.ElideRight
                                 textFormat: Text.PlainText
-                                color: "#ffe7b0"; font.pixelSize: 16; font.weight: Font.DemiBold
+                                color: Theme.warnSoft; font.pixelSize: 16; font.weight: Font.DemiBold
                                 text: app.pendingDeletes.length === 1
                                       ? app.t["Unsubscribe from “%1” in Steam"].arg((window.find(app.pendingDeletes[0]) || { title: "" }).title)
                                       : app.t["Unsubscribe from %1 wallpapers in Steam"].arg(app.pendingDeletes.length)
@@ -319,7 +315,7 @@ ApplicationWindow {
                             Text {
                                 width: parent.width; elide: Text.ElideRight
                                 text: app.t["Click “Subscribed” there – it will then be deleted."]
-                                color: "#d8c38f"; font.pixelSize: 14
+                                color: Theme.warnMuted; font.pixelSize: 14
                             }
                         }
                         Row {
@@ -333,10 +329,10 @@ ApplicationWindow {
                                 delegate: Rectangle {
                                     id: pendingButton
                                     required property var modelData
-                                    width: pendingLabel.implicitWidth + 24; height: 36; radius: 9
-                                    color: pendingMouse.containsMouse ? "#4a3a18" : "transparent"
+                                    width: pendingLabel.implicitWidth + 24; height: 36; radius: Theme.radiusS
+                                    color: pendingMouse.containsMouse ? Theme.warnHover : "transparent"
                                     border.color: Theme.warnBorder
-                                    Text { id: pendingLabel; anchors.centerIn: parent; text: pendingButton.modelData[0]; color: "#ffe7b0"; font.pixelSize: 15 }
+                                    Text { id: pendingLabel; anchors.centerIn: parent; text: pendingButton.modelData[0]; color: Theme.warnSoft; font.pixelSize: 15 }
                                     MouseArea { id: pendingMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                 onClicked: pendingButton.modelData[1] === "open" ? app.openDeletePage() : app.cancelDelete() }
                                 }
@@ -354,8 +350,8 @@ ApplicationWindow {
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 6
                     height: 56
-                    radius: 12
-                    color: "#2a1230"
+                    radius: Theme.radiusM
+                    color: Theme.liveBackground
                     border.color: Theme.live
                     LiveBadge { id: liveBadge; x: 14; anchors.verticalCenter: parent.verticalCenter }
                     Column {
@@ -369,7 +365,7 @@ ApplicationWindow {
                             width: parent.width
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
-                            color: "#ffe1ea"
+                            color: Theme.liveText
                             font.pixelSize: 17
                             font.weight: Font.DemiBold
                             text: window.liveItem ? app.t["“%1” is now playing on %2"].arg(window.liveItem.title).arg(window.monitorInfo.label) : ""
@@ -378,7 +374,7 @@ ApplicationWindow {
                             width: parent.width
                             textFormat: Text.PlainText
                             elide: Text.ElideRight
-                            color: "#e7b6c8"
+                            color: Theme.liveMuted
                             font.pixelSize: 14
                             text: window.previousItem ? app.t["Apply keeps it  ·  Cancel restores “%1”"].arg(window.previousItem.title)
                                                       : app.t["Apply keeps it  ·  Cancel restores the previous one"]
@@ -420,7 +416,7 @@ ApplicationWindow {
         Rectangle {
             anchors.fill: parent
             visible: window.deleteCandidate !== null
-            color: Qt.rgba(0.02, 0.01, 0.06, 0.72)
+            color: Theme.scrim
             radius: background.radius
             z: 50
             MouseArea { anchors.fill: parent; onClicked: window.deleteCandidate = null }   // click outside = cancel
@@ -428,9 +424,9 @@ ApplicationWindow {
                 anchors.centerIn: parent
                 width: 620
                 height: dialog.implicitHeight + 64
-                radius: 18
+                radius: Theme.radiusL
                 color: Theme.panel
-                border.color: "#5a2a3c"
+                border.color: Theme.errorBorder
                 MouseArea { anchors.fill: parent }   // swallow clicks inside the dialog
                 Column {
                     id: dialog
@@ -440,7 +436,7 @@ ApplicationWindow {
                     Row {
                         spacing: 18
                         Thumbnail {
-                            width: 150; height: 84; radius: 10; cornerColor: Theme.panel
+                            width: 150; height: 84; radius: Theme.radiusS; cornerColor: Theme.panel
                             source: window.deleteCandidate ? window.deleteCandidate.preview : ""
                         }
                         Column {
@@ -487,9 +483,9 @@ ApplicationWindow {
             anchors.bottomMargin: 110
             width: toastText.implicitWidth + 48
             height: 50
-            radius: 12
-            color: "#2a2160"
-            border.color: Theme.accentLight
+            radius: Theme.radiusM
+            color: Theme.cardHover
+            border.color: Theme.borderHover
             opacity: 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 200 } }

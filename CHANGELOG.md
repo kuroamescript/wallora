@@ -6,6 +6,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- New, calmer look: buttons are flat without gradients or glow, the background is a neutral dark, and the violet of the app icon is used only for the selection and the main action. Status colours (live, new, warning) stay.
+- Type labels (Scene, Video, Web) are neutral grey, so colour only marks real states.
+- The LIVE dot no longer pulses.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

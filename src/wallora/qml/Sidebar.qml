@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 
 // Left column: the screens (which one am I choosing for?) and "Get more wallpapers" at the bottom
 Item {
@@ -12,7 +11,7 @@ Item {
         color: Theme.muted
         font.pixelSize: 14
         font.weight: Font.DemiBold
-        font.letterSpacing: 1.2
+        font.letterSpacing: 0.6
     }
 
     Column {
@@ -39,15 +38,11 @@ Item {
                 width: screens.width
                 height: 172
 
-                RectangularShadow {
-                    anchors.fill: cardBackground; visible: card.selected; radius: cardBackground.radius; blur: 22
-                    color: card.live ? Qt.rgba(1, 0.3, 0.5, 0.45) : Qt.rgba(0.5, 0.38, 1, 0.5)
-                }
                 Rectangle {
                     id: cardBackground
                     anchors.fill: parent
-                    radius: 14
-                    color: card.selected ? "#231c52" : cardMouse.containsMouse ? Theme.cardHover : Theme.card
+                    radius: Theme.radiusM
+                    color: card.selected || cardMouse.containsMouse ? Theme.cardHover : Theme.card
                     border.width: card.selected ? 2 : 1
                     border.color: card.live ? Theme.live : card.selected ? Theme.accentLight : Theme.border
                 }
@@ -56,7 +51,7 @@ Item {
                     x: 10; y: 10
                     width: parent.width - 20
                     height: 108
-                    radius: 9
+                    radius: Theme.radiusS
                     source: card.item ? card.item.preview : ""
                     cornerColor: cardBackground.color
                 }
@@ -104,14 +99,13 @@ Item {
         anchors.leftMargin: 18
         anchors.rightMargin: 14
         height: 64
-        RectangularShadow { anchors.fill: workshopButton; radius: workshopButton.radius; blur: 16; color: Qt.rgba(0.55, 0.35, 1, 0.35) }
         Rectangle {
             id: workshopButton
             anchors.fill: parent
-            radius: 12
-            color: workshopMouse.containsMouse ? "#1f1940" : Theme.background
-            border.width: 2
-            border.color: Theme.accentLight
+            radius: Theme.radiusM
+            color: workshopMouse.containsMouse ? Theme.cardHover : Theme.card
+            border.width: 1
+            border.color: workshopMouse.containsMouse ? Theme.borderHover : Theme.border
             Row {
                 anchors.centerIn: parent
                 spacing: 14
