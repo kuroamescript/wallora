@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from PyQt6.QtCore import QEventLoop, QPointF, QRectF, QTimer, QUrl, Qt
-from PyQt6.QtGui import (QColor, QGuiApplication, QImage, QLinearGradient, QPainter, QPainterPath, QPen,
+from PyQt6.QtGui import (QColor, QFont, QGuiApplication, QImage, QLinearGradient, QPainter, QPainterPath, QPen,
                          QRadialGradient)
 from PyQt6.QtQml import QQmlApplicationEngine
 from PyQt6.QtQuick import QQuickWindow  # noqa: F401  (registers the window type for grabWindow)
@@ -462,6 +462,7 @@ class FakeService:
 def main():
     from wallora.backend import Backend
     qt_app = QGuiApplication(sys.argv)
+    qt_app.setFont(QFont("Fira Sans"))
     work = Path(tempfile.mkdtemp())
     workshop = work / "workshop"
     ids = []

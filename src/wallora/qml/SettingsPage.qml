@@ -3,7 +3,7 @@ import QtQuick
 // "Settings" tab: renderer options per screen (applied with "Apply") plus app-wide options
 Rectangle {
     id: root
-    radius: 22
+    radius: Theme.radiusL
     color: Theme.panel
     border.color: Theme.border
 
@@ -27,17 +27,18 @@ Rectangle {
     component Toggle: Rectangle {
         id: toggle
         property bool checked
+        property string label: ""
         signal toggled()
         width: 58; height: 32; radius: 16
-        color: checked ? Theme.accent : "#2a2550"
+        color: checked ? Theme.accent : Theme.border
         border.color: checked ? Theme.accentLight : Theme.border
         Rectangle {
             width: 24; height: 24; radius: 12; y: 4
             x: toggle.checked ? toggle.width - width - 4 : 4
-            color: "white"
+            color: Theme.text
             Behavior on x { NumberAnimation { duration: 120 } }
         }
-        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: toggle.toggled() }
+        Clickable { label: toggle.label; checkable: true; checked: toggle.checked; anchors.fill: parent; onClicked: toggle.toggled() }
     }
 
     component Segmented: Rectangle {
@@ -45,7 +46,7 @@ Rectangle {
         property var choices: []   // [[value, label], ...]
         property var value
         signal chosen(var value)
-        width: segments.implicitWidth + 8; height: 44; radius: 11
+        width: segments.implicitWidth + 8; height: 44; radius: Theme.radiusM
         color: Theme.card; border.color: Theme.border
         Row {
             id: segments
@@ -57,11 +58,11 @@ Rectangle {
                     id: segment
                     required property var modelData
                     readonly property bool active: segmented.value === modelData[0]
-                    width: segmentLabel.implicitWidth + 32; height: 36; radius: 8
-                    color: active ? "#4a36b8" : segmentMouse.containsMouse ? Theme.cardHover : "transparent"
+                    width: segmentLabel.implicitWidth + 32; height: 36; radius: Theme.radiusS
+                    color: active ? Theme.borderHover : segmentMouse.containsMouse ? Theme.cardHover : "transparent"
                     Text { id: segmentLabel; anchors.centerIn: parent; text: segment.modelData[1]; font.pixelSize: 17
                            color: segment.active ? Theme.text : Theme.muted }
-                    MouseArea { id: segmentMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    Clickable { id: segmentMouse; label: segment.modelData[1]; checkable: true; checked: segment.active; anchors.fill: parent; hoverEnabled: true
                                 onClicked: segmented.chosen(segment.modelData[0]) }
                 }
             }
@@ -78,7 +79,7 @@ Rectangle {
         Text { y: 12; text: settingRow.title; color: Theme.text; font.pixelSize: 20 }
         Text { y: 42; text: settingRow.hint; color: Theme.muted; font.pixelSize: 15 }
         Item { id: slot; x: 420; width: parent.width - 420; height: parent.height }
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#1e1a3a" }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
     }
 
     Text { x: 32; y: 28; text: app.t["Settings"]; color: Theme.text; font.pixelSize: 30; font.weight: Font.Bold }
@@ -101,7 +102,7 @@ Rectangle {
         SettingRow {
             title: app.t["Sound"]
             hint: app.t["Play the wallpaper's own music or sounds"]
-            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.sound; onToggled: root.sound = !root.sound }
+            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.sound; label: app.t["Sound"]; onToggled: root.sound = !root.sound }
         }
         SettingRow {
             title: app.t["Volume"]
@@ -110,11 +111,26 @@ Rectangle {
             Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 360; height: 32
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: "#2a2550" }
+                // Keyboard: Tab reaches the slider, Left and Right change it in steps of 5
+                activeFocusOnTab: root.sound
+                Accessible.role: Accessible.Slider
+                Accessible.name: app.t["Volume"]
+                Keys.onLeftPressed: root.volume = Math.max(0, root.volume - 5)
+                Keys.onRightPressed: root.volume = Math.min(100, root.volume + 5)
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -6
+                    radius: Theme.radiusS
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.accentLight
+                    visible: parent.activeFocus
+                }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.border }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * root.volume / 100
                             height: 6; radius: 3; color: Theme.accent }
                 Rectangle { x: parent.width * root.volume / 100 - width / 2; anchors.verticalCenter: parent.verticalCenter
-                            width: 22; height: 22; radius: 11; color: "white"; border.color: Theme.accentLight; border.width: 2 }
+                            width: 22; height: 22; radius: 11; color: Theme.text; border.color: Theme.accentLight; border.width: 2 }
                 MouseArea {
                     anchors.fill: parent
                     enabled: root.sound
@@ -149,7 +165,7 @@ Rectangle {
         SettingRow {
             title: app.t["Pause for fullscreen apps"]
             hint: app.t["Saves power while a game or video runs fullscreen"]
-            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.fullscreenPause
+            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.fullscreenPause; label: app.t["Pause for fullscreen apps"]
                      onToggled: root.fullscreenPause = !root.fullscreenPause }
         }
 
@@ -183,7 +199,6 @@ Rectangle {
         anchors.margins: 28
         width: 210
         text: app.busy ? app.t["Checking…"] : app.t["Apply"]
-        icon: app.busy ? "" : "check"
         filled: true
         active: !app.busy
         onClicked: app.applyOptions({ sound: root.sound, volume: root.volume, fps: root.fps,

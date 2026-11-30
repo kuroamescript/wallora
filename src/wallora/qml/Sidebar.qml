@@ -1,129 +1,148 @@
 import QtQuick
-import QtQuick.Effects
 
-// Left column: the screens (which one am I choosing for?) and "Get more wallpapers" at the bottom
-Item {
+// Left column, text only: navigation, the screens to choose from, and the Workshop link
+Rectangle {
     id: root
-    property var previewItem: null   // wallpaper currently previewed live (shown on the active screen's card)
+    property var previewItem: null   // wallpaper currently previewed live (shown on the active screen)
+    property int tab: 0
+    signal tabChosen(int index)
+
+    color: Theme.panel
 
     function find(id) { return app.wallpapers.find(w => w.id === id) || null }
 
-    component SectionTitle: Text {
-        color: Theme.muted
-        font.pixelSize: 14
-        font.weight: Font.DemiBold
-        font.letterSpacing: 1.2
+    // Hairline divider on the right edge
+    Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.border }
+
+    Column {
+        id: nav
+        anchors.top: parent.top
+        anchors.topMargin: 28
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 32
+        anchors.rightMargin: 24
+        spacing: 14
+
+        Repeater {
+            model: [[app.t["Wallpapers"], 0], [app.t["Settings"], 1]]
+            delegate: Text {
+                id: navItem
+                required property var modelData
+                readonly property bool active: root.tab === modelData[1]
+                text: modelData[0]
+                font.pixelSize: 20
+                font.weight: active ? Font.DemiBold : Font.Normal
+                color: active ? Theme.text : navMouse.containsMouse ? Theme.textSoft : Theme.muted
+                Clickable { label: navItem.modelData[0];
+                    id: navMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.tabChosen(navItem.modelData[1])
+                }
+            }
+        }
     }
 
     Column {
         id: screens
-        anchors.top: parent.top
-        anchors.topMargin: 14
+        anchors.top: nav.bottom
+        anchors.topMargin: 48
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 18
-        anchors.rightMargin: 14
-        spacing: 12
-
-        SectionTitle { text: app.t["SCREENS"] }
+        anchors.leftMargin: 32
+        anchors.rightMargin: 24
+        spacing: 22
 
         Repeater {
             model: app.monitors
             delegate: Item {
-                id: card
+                id: screen
                 required property var modelData
                 readonly property bool selected: app.monitor === modelData.name
                 readonly property bool live: selected && app.previewActive
                 readonly property var item: live && root.previewItem ? root.previewItem
                                                                      : root.find(app.currentByMonitor[modelData.name] || "")
                 width: screens.width
-                height: 172
+                height: 56
 
-                RectangularShadow {
-                    anchors.fill: cardBackground; visible: card.selected; radius: cardBackground.radius; blur: 22
-                    color: card.live ? Qt.rgba(1, 0.3, 0.5, 0.45) : Qt.rgba(0.5, 0.38, 1, 0.5)
-                }
-                Rectangle {
-                    id: cardBackground
-                    anchors.fill: parent
-                    radius: 14
-                    color: card.selected ? "#231c52" : cardMouse.containsMouse ? Theme.cardHover : Theme.card
-                    border.width: card.selected ? 2 : 1
-                    border.color: card.live ? Theme.live : card.selected ? Theme.accentLight : Theme.border
-                }
                 Thumbnail {
-                    id: thumbnail
-                    x: 10; y: 10
-                    width: parent.width - 20
-                    height: 108
-                    radius: 9
-                    source: card.item ? card.item.preview : ""
-                    cornerColor: cardBackground.color
+                    id: thumb
+                    width: 72; height: 44
+                    radius: Theme.radiusS
+                    source: screen.item ? screen.item.preview : ""
+                    cornerColor: Theme.panel
                 }
-                LiveBadge {
-                    visible: card.live
-                    anchors.left: thumbnail.left
-                    anchors.top: thumbnail.top
-                    anchors.margins: 8
+                Column {
+                    anchors.left: thumb.right
+                    anchors.leftMargin: 14
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
+                    Row {
+                        spacing: 10
+                        Text {
+                            text: screen.modelData.label
+                            color: screen.selected ? Theme.text : Theme.textSoft
+                            font.pixelSize: 16
+                            font.weight: screen.selected ? Font.DemiBold : Font.Normal
+                        }
+                        Text {
+                            visible: screen.live
+                            text: app.t["LIVE"]
+                            color: Theme.live
+                            font.pixelSize: 13
+                            font.weight: Font.Bold
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                        text: screen.item ? screen.item.title : ""
+                        color: Theme.muted
+                        font.pixelSize: 14
+                    }
                 }
-                Text {
-                    x: 12; y: 126
-                    width: parent.width - 24
-                    text: card.modelData.label
-                    color: Theme.text
-                    font.pixelSize: 17
-                    font.weight: card.selected ? Font.DemiBold : Font.Normal
-                    elide: Text.ElideRight
-                }
-                Text {
-                    x: 12; y: 148
-                    width: parent.width - 24
-                    text: card.modelData.width + " × " + card.modelData.height
-                          + (card.item ? "  ·  " + card.item.title : "")
-                    textFormat: Text.PlainText
-                    color: Theme.muted
-                    font.pixelSize: 13
-                    elide: Text.ElideRight
-                }
-                MouseArea {
-                    id: cardMouse
+                Clickable { label: screen.modelData.label;
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: app.monitor = card.modelData.name
+                    onClicked: app.monitor = screen.modelData.name
                 }
             }
         }
     }
 
-    Item {
+    Column {
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 18
+        anchors.bottomMargin: 28
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 18
-        anchors.rightMargin: 14
-        height: 64
-        RectangularShadow { anchors.fill: workshopButton; radius: workshopButton.radius; blur: 16; color: Qt.rgba(0.55, 0.35, 1, 0.35) }
-        Rectangle {
-            id: workshopButton
-            anchors.fill: parent
-            radius: 12
-            color: workshopMouse.containsMouse ? "#1f1940" : Theme.background
-            border.width: 2
-            border.color: Theme.accentLight
-            Row {
-                anchors.centerIn: parent
-                spacing: 14
-                SvgIcon { name: "upload"; size: 26; anchors.verticalCenter: parent.verticalCenter }
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    Text { text: app.t["Get more wallpapers"]; color: Theme.text; font.pixelSize: 18 }
-                    Text { text: app.t["Subscribe in the Steam Workshop"]; color: Theme.muted; font.pixelSize: 13 }
-                }
+        anchors.leftMargin: 32
+        anchors.rightMargin: 24
+        spacing: 4
+
+        Text {
+            text: app.t["Get more wallpapers"]
+            color: workshopMouse.containsMouse ? Theme.text : Theme.accentLight
+            font.pixelSize: 17
+            font.underline: workshopMouse.containsMouse
+            Clickable { label: app.t["Get more wallpapers"];
+                id: workshopMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: app.openWorkshop()
             }
-            MouseArea { id: workshopMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: app.openWorkshop() }
+        }
+        Text {
+            width: parent.width
+            elide: Text.ElideRight
+            text: app.t["Subscribe in the Steam Workshop"]
+            color: Theme.muted
+            font.pixelSize: 14
         }
     }
 }

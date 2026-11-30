@@ -28,6 +28,12 @@ class UiTest(unittest.TestCase):
         block = re.search(r"Text \{ id: toastText[^}]*\}", source).group(0)
         self.assertIn("textFormat: Text.PlainText", block)
 
+    def test_no_hex_outside_theme(self):
+        # Colours and their pairings live in Theme.qml only, so the palette stays one decision
+        for f in QML.glob("*.qml"):
+            if f.name != "Theme.qml":
+                self.assertNotRegex(f.read_text(), r'"#[0-9a-fA-F]{6}"', f.name)
+
     def test_every_icon_exists(self):
         used = set()
         for f in QML.glob("*.qml"):

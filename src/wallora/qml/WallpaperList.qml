@@ -1,8 +1,7 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Effects
 
-// Wallpaper list or grid in the middle column
+// Wallpapers as a list, or as a tile grid with rhythm: rows alternate a large+small pair with a row of three
 Item {
     id: root
     property var items: []
@@ -11,62 +10,143 @@ Item {
     property string currentId
     property string emptyText: app.t["No wallpapers found"]
 
-    // renderer errors seen during a preview, or a puppet character the official renderer can't animate
+    // Tiles keep the preview's native size: the Workshop previews are small, so wider tiles would blur
+    readonly property int columns: Math.max(3, Math.round(width / 280))
+
+    // Favorite as a word, not an icon
+    component FavoriteToggle: Item {
+        id: toggle
+        required property var item
+        readonly property bool favorite: app.favorites.indexOf(item.id) >= 0
+        width: favoriteText.implicitWidth
+        height: favoriteText.implicitHeight
+        Text {
+            id: favoriteText
+            text: toggle.favorite ? app.t["Favorite ✓"] : app.t["Favorite"]
+            color: toggle.favorite || favoriteClick.containsMouse ? Theme.text : Theme.muted
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+            font.underline: favoriteClick.containsMouse
+        }
+        Clickable {
+            id: favoriteClick
+            label: app.t["Favorite"]
+            checkable: true
+            checked: toggle.favorite
+            anchors.fill: parent
+            onClicked: app.toggleFavorite(toggle.item.id)
+        }
+    }
+
+    // Renderer errors seen during a preview, or a puppet character the official renderer can't animate
     component WarningSign: Item {
         required property var item
         readonly property bool problem: app.problems[item.id] !== undefined
         visible: problem || item.puppet
-        width: 26; height: 26
-        SvgIcon { anchors.centerIn: parent; name: "warning"; size: 20; color: Theme.warnText }
+        width: noteText.implicitWidth
+        height: noteText.implicitHeight
+        Text {
+            id: noteText
+            text: app.t["Note:"]
+            color: Theme.warnText
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+        }
         MouseArea { id: warningMouse; anchors.fill: parent; hoverEnabled: true }
         ToolTip.visible: warningMouse.containsMouse
         ToolTip.delay: 300
         ToolTip.text: problem ? app.t["May look wrong on Linux"] : app.t["Character may look distorted on Linux"]
     }
 
-    component FavoriteToggle: Item {
-        id: toggle
-        required property var item
-        readonly property bool favorite: app.favorites.indexOf(item.id) >= 0
-        width: 40; height: 40
-        SvgIcon {
-            anchors.centerIn: parent
-            size: 30
-            name: toggle.favorite ? "heart-filled" : "heart"
-            color: toggle.favorite ? "#ff6fa8" : "#cfcae8"
-        }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: app.toggleFavorite(toggle.item.id)
-        }
-    }
-
+    // One row of the list
     component Card: Item {
         id: card
         required property var item
         readonly property bool selected: item.id === root.selectedId
         readonly property bool live: selected && app.previewActive
-        readonly property color fill: selected ? "#2f2482" : cardMouse.containsMouse ? Theme.cardHover : Theme.card
+        readonly property color fill: selected || cardMouse.containsMouse ? Theme.cardHover : Theme.card
         opacity: app.pendingDeletes.indexOf(item.id) >= 0 ? 0.4 : 1
-        RectangularShadow {
-            anchors.fill: cardBackground; visible: card.selected; radius: cardBackground.radius; blur: 24; spread: 1
-            color: card.live ? Qt.rgba(1, 0.31, 0.55, 0.55) : Qt.rgba(0.5, 0.38, 1, 0.6)
-        }
         Rectangle {
             id: cardBackground
             anchors.fill: parent
-            radius: 12
+            radius: Theme.radiusM
             color: card.fill
             border.width: card.selected ? 2 : 1
-            border.color: card.live ? Theme.live : card.selected ? Theme.accentLight : "#1f1a3d"
+            border.color: card.live ? Theme.live : card.selected ? Theme.accent : Theme.border
         }
-        MouseArea {
+        Clickable {
             id: cardMouse
+            label: card.item.title
+            checkable: true
+            checked: card.selected
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: app.select(card.item.id)
+        }
+    }
+
+    // One tile of the grid: image, title, then status words under it
+    component Tile: Item {
+        id: tile
+        required property var item
+        readonly property bool selected: item.id === root.selectedId
+        readonly property bool live: selected && app.previewActive
+        height: width + 104
+        opacity: app.pendingDeletes.indexOf(item.id) >= 0 ? 0.4 : 1
+
+        Thumbnail {
+            id: image
+            width: parent.width
+            height: width
+            radius: Theme.radiusS
+            source: tile.item.preview
+            cornerColor: Theme.background
+        }
+        // Selection: a thin accent ring around the image
+        Rectangle {
+            visible: tile.selected
+            anchors.fill: image
+            anchors.margins: -4
+            radius: Theme.radiusS + 4
+            color: "transparent"
+            border.width: 2
+            border.color: Theme.accent
+        }
+        Text {
+            id: tileTitle
+            anchors.top: image.bottom
+            anchors.topMargin: 14
+            width: parent.width
+            text: tile.item.title
+            textFormat: Text.PlainText
+            color: Theme.text
+            font.pixelSize: 17
+            font.weight: tile.selected ? Font.DemiBold : Font.Normal
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+        }
+        Row {
+            anchors.top: tileTitle.bottom
+            anchors.topMargin: 6
+            spacing: 16
+            LiveBadge { visible: tile.live }
+            Badge { visible: tile.item.id === root.currentId; kind: "CURRENT" }
+            Badge { visible: tile.item.isNew; kind: "NEW" }
+            WarningSign { item: tile.item }
+            FavoriteToggle { item: tile.item }
+        }
+        // Clicking anywhere on the tile selects it; the favorite word sits above this area
+        Clickable {
+            label: tile.item.title
+            checkable: true
+            checked: tile.selected
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: app.select(tile.item.id)
+            z: -1
         }
     }
 
@@ -81,7 +161,7 @@ Item {
         rightMargin: 18
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
-            contentItem: Rectangle { implicitWidth: 5; radius: 3; color: "#4a3fa0" }
+            contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.scrollbar }
         }
         delegate: Card {
             id: row
@@ -92,7 +172,7 @@ Item {
             Thumbnail {
                 x: 10; y: 6
                 width: 166; height: 76
-                radius: 8
+                radius: Theme.radiusS
                 source: row.item.preview
                 cornerColor: row.fill
             }
@@ -109,7 +189,7 @@ Item {
                     width: list.width - 300
                 }
                 Row {
-                    spacing: 10
+                    spacing: 16
                     LiveBadge { visible: row.live; anchors.verticalCenter: parent.verticalCenter }
                     Badge { visible: row.item.id === root.currentId; kind: "CURRENT" }
                     Badge { visible: row.item.isNew; kind: "NEW" }
@@ -125,63 +205,26 @@ Item {
         }
     }
 
+    // Tile grid: equal columns, square tiles
     GridView {
         id: gridView
         anchors.fill: parent
         visible: root.grid
-        model: root.grid ? root.items : []
         clip: true
-        reuseItems: false   // reused cells kept showing the previous cell's thumbnail
-        cellWidth: Math.floor((width - 18) / 3)
-        cellHeight: cellWidth * 0.62 + 64
+        cellWidth: Math.floor(width / root.columns)
+        cellHeight: cellWidth + 108
+        model: root.grid ? root.items : []
         ScrollBar.vertical: ScrollBar {
-            contentItem: Rectangle { implicitWidth: 5; radius: 3; color: "#4a3fa0" }
+            contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.scrollbar }
         }
         delegate: Item {
-            id: cell
             required property var modelData
             width: gridView.cellWidth
             height: gridView.cellHeight
-            Card {
-                id: tile
-                item: cell.modelData
-                anchors.fill: parent
-                anchors.margins: 6
-                Thumbnail {
-                    x: 8; y: 8
-                    width: parent.width - 16
-                    height: width * 0.56
-                    radius: 8
-                    source: tile.item.preview
-                    cornerColor: tile.fill
-                }
-                Text {
-                    x: 12
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 30
-                    width: parent.width - 60
-                    text: tile.item.title
-                    textFormat: Text.PlainText
-                    color: Theme.text
-                    font.pixelSize: 16
-                    elide: Text.ElideRight
-                }
-                Row {
-                    x: 12
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 6
-                    spacing: 6
-                    LiveBadge { visible: tile.live; scale: 0.85; transformOrigin: Item.Left }
-                    Badge { visible: tile.item.id === root.currentId; kind: "CURRENT"; scale: 0.85; transformOrigin: Item.Left }
-                    Badge { visible: tile.item.isNew; kind: "NEW"; scale: 0.85; transformOrigin: Item.Left }
-                    WarningSign { item: tile.item; anchors.verticalCenter: parent.verticalCenter }
-                }
-                FavoriteToggle {
-                    item: tile.item
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: 4
-                }
+            Tile {
+                item: modelData
+                x: 12
+                width: parent.width - 24
             }
         }
     }

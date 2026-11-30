@@ -1,11 +1,9 @@
 import QtQuick
-import QtQuick.Effects
 
-// Button: filled (purple gradient + glow), outlined, or red for destructive actions
+// Button: filled (flat accent), outlined, or red for destructive actions. Text only, flat on purpose.
 Item {
     id: root
     property string text
-    property string icon
     property bool filled: false
     property bool danger: false
     property bool active: true
@@ -14,58 +12,36 @@ Item {
     implicitWidth: content.implicitWidth + 56
     implicitHeight: 56
     opacity: active ? 1 : 0.45
+    // Press feedback: the button shrinks slightly while held, so it feels like it heard the click
+    scale: mouse.pressed ? 0.97 : 1
+    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-    RectangularShadow {
-        anchors.fill: background
-        visible: root.filled
-        radius: background.radius
-        blur: 22
-        color: root.danger ? Qt.rgba(1, 0.3, 0.4, mouse.containsMouse ? 0.5 : 0.3)
-                           : Qt.rgba(0.45, 0.33, 1, mouse.containsMouse ? 0.55 : 0.35)
-    }
     Rectangle {
         id: background
         anchors.fill: parent
-        radius: 12
-        color: root.filled ? "transparent" : mouse.containsMouse ? (root.danger ? "#3a1424" : Theme.cardHover) : Theme.panel
+        radius: Theme.radiusM
+        Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        color: root.filled
+               ? (root.danger ? (mouse.pressed ? Theme.dangerPressed : Theme.danger)
+                              : (mouse.pressed ? Theme.accentDark : mouse.containsMouse ? Theme.accentHover : Theme.accent))
+               : (mouse.containsMouse ? (root.danger ? Theme.errorBackground : Theme.cardHover) : Theme.panel)
         border.width: root.filled ? 0 : 1
-        border.color: root.danger ? (mouse.containsMouse ? Theme.error : "#5a2a3c")
-                                  : mouse.containsMouse ? Theme.accent : Theme.border
-        gradient: root.filled ? fill : null
-        Gradient {
-            id: fill
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: root.danger ? (mouse.pressed ? "#b8324e" : "#e0435f")
-                                                          : mouse.pressed ? Theme.accentDark : Theme.accent }
-            GradientStop { position: 1; color: root.danger ? (mouse.pressed ? "#8f2238" : "#c22d4b")
-                                                          : mouse.pressed ? "#3d2aa3" : "#5a3ee6" }
-        }
+        border.color: root.danger ? (mouse.containsMouse ? Theme.error : Theme.errorBorder)
+                                  : (mouse.containsMouse ? Theme.borderHover : Theme.border)
     }
-    Row {
+    Text {
         id: content
         anchors.centerIn: parent
-        spacing: 12
-        SvgIcon {
-            visible: root.icon !== ""
-            name: root.icon
-            size: 22
-            color: root.danger && !root.filled ? "#ff9db0" : Theme.text
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Text {
-            text: root.text
-            color: root.danger && !root.filled ? "#ffc2ce" : Theme.text
-            font.pixelSize: root.fontSize
-            font.weight: root.filled ? Font.DemiBold : Font.Normal
-            anchors.verticalCenter: parent.verticalCenter
-        }
+        text: root.text
+        color: root.danger && !root.filled ? Theme.errorText : Theme.text
+        font.pixelSize: root.fontSize
+        font.weight: root.filled ? Font.DemiBold : Font.Normal
     }
-    MouseArea {
+    Clickable {
         id: mouse
-        anchors.fill: parent
-        hoverEnabled: true
+        label: root.text
         enabled: root.active
-        cursorShape: Qt.PointingHandCursor
+        anchors.fill: parent
         onClicked: root.clicked()
     }
 }
