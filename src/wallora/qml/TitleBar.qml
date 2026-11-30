@@ -18,14 +18,6 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: 20
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 12
-        Image {
-            width: 36; height: 36
-            anchors.verticalCenter: parent.verticalCenter
-            source: assetsUrl + "/wallora-128.png"
-            sourceSize: Qt.size(72, 72)
-            smooth: true
-        }
         Text {
             text: "Wallora"
             color: Theme.text

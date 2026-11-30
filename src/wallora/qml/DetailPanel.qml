@@ -117,19 +117,6 @@ Item {
                 }
             }
             Text {
-                text: app.t["Workshop"]
-                color: workshopMouse.containsMouse ? Theme.text : Theme.textSoft
-                font.pixelSize: 18
-                font.weight: Font.DemiBold
-                font.underline: workshopMouse.containsMouse
-                Clickable {
-                    id: workshopMouse
-                    label: app.t["Workshop"]
-                    anchors.fill: parent
-                    onClicked: app.openWorkshopPage(root.item.id)
-                }
-            }
-            Text {
                 text: app.t["Delete"]
                 color: deleteMouse.containsMouse ? Theme.text : Theme.error
                 font.pixelSize: 18

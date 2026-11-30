@@ -10,24 +10,8 @@ Item {
     property string currentId
     property string emptyText: app.t["No wallpapers found"]
 
-    // Groups of items per row: a 3:2 pair, then a 2:3 pair, so the rhythm alternates without one tile taking over
-    readonly property var gridRows: {
-        const pattern = [[3, 2], [2, 3]]
-        const rows = []
-        let i = 0
-        let k = 0
-        while (i < root.items.length) {
-            const spans = pattern[k++ % pattern.length]
-            const row = []
-            for (const span of spans) {
-                if (i >= root.items.length) break
-                row.push({ item: root.items[i], span: span })
-                i++
-            }
-            rows.push(row)
-        }
-        return rows
-    }
+    // Tiles keep the preview's native size: the Workshop previews are small, so wider tiles would blur
+    readonly property int columns: Math.max(3, Math.round(width / 280))
 
     // Favorite as a word, not an icon
     component FavoriteToggle: Item {
@@ -108,13 +92,13 @@ Item {
         required property var item
         readonly property bool selected: item.id === root.selectedId
         readonly property bool live: selected && app.previewActive
-        height: width * 9 / 16 + 80
+        height: width + 80
         opacity: app.pendingDeletes.indexOf(item.id) >= 0 ? 0.4 : 1
 
         Thumbnail {
             id: image
             width: parent.width
-            height: width * 9 / 16
+            height: width
             radius: Theme.radiusS
             source: tile.item.preview
             cornerColor: Theme.background
@@ -219,41 +203,26 @@ Item {
         }
     }
 
-    // Tile grid: rows built from gridRows, each row shares the full width.
-    // The inset keeps the selection ring inside the clipped area.
-    Flickable {
+    // Tile grid: equal columns, square tiles
+    GridView {
         id: gridView
         anchors.fill: parent
         visible: root.grid
         clip: true
-        contentHeight: gridColumn.height + 12
+        cellWidth: Math.floor(width / root.columns)
+        cellHeight: cellWidth + 84
+        model: root.grid ? root.items : []
         ScrollBar.vertical: ScrollBar {
             contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.scrollbar }
         }
-        Column {
-            id: gridColumn
-            x: 8
-            y: 8
-            width: gridView.width - 32
-            spacing: 36
-            Repeater {
-                model: root.grid ? root.gridRows : []
-                delegate: Row {
-                    id: rowItem
-                    required property var modelData
-                    readonly property real spanSum: modelData.reduce((sum, cell) => sum + cell.span, 0)
-                    width: gridColumn.width
-                    spacing: 24
-                    Repeater {
-                        model: rowItem.modelData
-                        delegate: Tile {
-                            required property var modelData
-                            item: modelData.item
-                            width: (rowItem.width - rowItem.spacing * (rowItem.modelData.length - 1))
-                                   * modelData.span / rowItem.spanSum
-                        }
-                    }
-                }
+        delegate: Item {
+            required property var modelData
+            width: gridView.cellWidth
+            height: gridView.cellHeight
+            Tile {
+                item: modelData
+                x: 12
+                width: parent.width - 24
             }
         }
     }

@@ -22,6 +22,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - LIVE is shown as a word instead of a pill, and the dot no longer pulses.
 - New editorial layout: text-based navigation in the sidebar, the selected wallpaper described as text, and the wallpapers as a tile grid in varied widths. The list view is still one click away.
 - Icons are replaced by words, except the window buttons. The selected wallpaper's image appears once, in the grid.
+- New logo: a flat dark square with a violet W, the same colour as the interface. The title bar shows the name as text.
 - The interface uses Fira Sans, the one typeface of the app.
 
 ## [0.4.0] - 2026-11-29

@@ -49,7 +49,6 @@ DE = {
         "Die Figur wird in Wallpaper Engine über ein animiertes Skelett bewegt.\nDas offizielle linux-wallpaperengine kann das noch nicht – mit wallora-renderer erscheint sie animiert.",
     "Favorite": "Favorit",
     "Favorite ✓": "Favorit ✓",
-    "Workshop": "Workshop",
     "Delete": "Löschen",
     "Click a wallpaper – it plays on your desktop right away": "Klicke ein Wallpaper an – es läuft sofort auf deinem Desktop",
     "This wallpaper doesn't run on Linux.": "Dieses Wallpaper läuft unter Linux nicht.",
