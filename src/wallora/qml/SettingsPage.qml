@@ -199,7 +199,6 @@ Rectangle {
         anchors.margins: 28
         width: 210
         text: app.busy ? app.t["Checking…"] : app.t["Apply"]
-        icon: app.busy ? "" : "check"
         filled: true
         active: !app.busy
         onClicked: app.applyOptions({ sound: root.sound, volume: root.volume, fps: root.fps,

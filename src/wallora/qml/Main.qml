@@ -141,16 +141,9 @@ ApplicationWindow {
                         width: 300
                         height: 44
                         anchors.verticalCenter: parent.verticalCenter
-                        SvgIcon {
-                            id: searchIcon
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: "search"; size: 20; color: Theme.muted
-                        }
                         TextInput {
                             id: searchInput
-                            anchors.left: searchIcon.right
-                            anchors.leftMargin: 10
+                            anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             color: Theme.text
@@ -187,20 +180,20 @@ ApplicationWindow {
                     }
 
                     // Refresh: re-read the workshop folder
-                    SvgIcon {
-                        id: refreshIcon
+                    Text {
+                        id: refreshAction
                         anchors.verticalCenter: parent.verticalCenter
-                        name: "refresh"; size: 22
+                        text: app.t["Refresh"]
+                        font.pixelSize: 17
                         color: refreshMouse.containsMouse ? Theme.text : Theme.muted
-                        RotationAnimation on rotation { id: spin; running: false; from: 0; to: 360; duration: 600 }
-                        Clickable { label: app.t["Refresh"];
+                        font.underline: refreshMouse.containsMouse
+                        Clickable {
                             id: refreshMouse
+                            label: app.t["Refresh"]
                             anchors.fill: parent
-                            anchors.margins: -8
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                spin.restart()
                                 app.reload()
                                 const n = app.wallpapers.filter(w => w.isNew).length
                                 toast.show(n === 1 ? app.t["List refreshed – %1 new wallpaper"].arg(n)
@@ -208,38 +201,44 @@ ApplicationWindow {
                                            : app.t["List refreshed – nothing new"])
                             }
                         }
-                        ToolTip.visible: refreshMouse.containsMouse
-                        ToolTip.text: app.t["Refresh"]
                     }
 
-                    // List / grid
+                    // List / grid as two words, the active one bold and underlined
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 18
+                        spacing: 22
                         Repeater {
-                            model: [["list", false], ["grid", true]]
-                            delegate: SvgIcon {
+                            model: [[app.t["List"], false], [app.t["Grid"], true]]
+                            delegate: Text {
+                                id: viewWord
                                 required property var modelData
-                                name: modelData[0]; size: 26
-                                color: window.grid === modelData[1] ? Theme.text : Theme.muted
-                                Clickable { label: modelData[1] ? app.t["Grid view"] : app.t["List view"];
+                                text: modelData[0]
+                                font.pixelSize: 17
+                                font.weight: window.grid === modelData[1] ? Font.DemiBold : Font.Normal
+                                font.underline: window.grid === modelData[1]
+                                color: window.grid === modelData[1] || viewMouse.containsMouse ? Theme.text : Theme.muted
+                                Clickable {
+                                    id: viewMouse
+                                    label: viewWord.modelData[0]
+                                    checkable: true
+                                    checked: window.grid === viewWord.modelData[1]
                                     anchors.fill: parent
-                                    anchors.margins: -6
+                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: window.grid = modelData[1]
+                                    onClicked: window.grid = viewWord.modelData[1]
                                 }
                             }
                         }
                     }
                 }
 
-                // Detail of the selected wallpaper (text, no card)
+                // Detail of the selected wallpaper as text
                 DetailPanel {
                     id: detailPanel
                     x: window.pad
                     y: 104
                     width: parent.width - 2 * window.pad
-                    height: 292
+                    height: implicitHeight
                     item: window.detailItem
                     live: app.previewActive && window.detailItem !== null && window.detailItem.id === app.selectedId
                     monitorLabel: window.monitorInfo.label
@@ -250,7 +249,7 @@ ApplicationWindow {
                 WallpaperList {
                     id: wallpaperList
                     x: window.pad
-                    y: 440
+                    y: detailPanel.y + detailPanel.height + 36
                     width: parent.width - 2 * window.pad
                     height: parent.height - y - 100
                     items: window.filteredItems
@@ -265,7 +264,7 @@ ApplicationWindow {
                 Rectangle {
                     visible: app.previewFailed
                     x: window.pad
-                    y: 440
+                    y: wallpaperList.y
                     height: 40; radius: Theme.radiusM
                     width: failedText.implicitWidth + 32
                     color: Theme.errorBackground; border.color: Theme.error
@@ -289,10 +288,9 @@ ApplicationWindow {
                     radius: Theme.radiusM
                     color: Theme.warnBackground
                     border.color: Theme.warnBorder
-                    SvgIcon { id: pendingIcon; x: 16; anchors.verticalCenter: parent.verticalCenter; name: "trash"; size: 24; color: Theme.warnText }
                     Column {
-                        anchors.left: pendingIcon.right
-                        anchors.leftMargin: 14
+                        anchors.left: parent.left
+                        anchors.leftMargin: 18
                         anchors.right: pendingButtons.left
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
@@ -385,14 +383,13 @@ ApplicationWindow {
                     spacing: 16
                     ActionButton {
                         text: app.busy ? app.t["Checking…"] : app.t["Apply"]
-                        icon: app.busy ? "" : "check"
                         filled: true
                         active: !app.busy
                         width: 200
                         fontSize: 20
                         onClicked: app.apply()
                     }
-                    ActionButton { text: app.t["Cancel"]; icon: "close"; width: 172; fontSize: 20; active: !app.busy
+                    ActionButton { text: app.t["Cancel"]; width: 172; fontSize: 20; active: !app.busy
                                    onClicked: app.cancel() }
                 }
             }
@@ -462,7 +459,7 @@ ApplicationWindow {
                         spacing: 14
                         ActionButton { text: app.t["Cancel"]; width: 160; onClicked: window.deleteCandidate = null }
                         ActionButton {
-                            text: app.t["Delete"]; icon: "trash"; filled: true; danger: true; width: 180
+                            text: app.t["Delete"]; filled: true; danger: true; width: 180
                             onClicked: { app.deleteWallpaper(window.deleteCandidate.id); window.deleteCandidate = null }
                         }
                     }

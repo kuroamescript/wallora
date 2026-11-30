@@ -1,10 +1,9 @@
 import QtQuick
 
-// Button: filled (flat accent), outlined, or red for destructive actions. Flat on purpose: no gradient, no glow.
+// Button: filled (flat accent), outlined, or red for destructive actions. Text only, flat on purpose.
 Item {
     id: root
     property string text
-    property string icon
     property bool filled: false
     property bool danger: false
     property bool active: true
@@ -26,31 +25,19 @@ Item {
         border.color: root.danger ? (mouse.containsMouse ? Theme.error : Theme.errorBorder)
                                   : (mouse.containsMouse ? Theme.borderHover : Theme.border)
     }
-    Row {
+    Text {
         id: content
         anchors.centerIn: parent
-        spacing: 12
-        SvgIcon {
-            visible: root.icon !== ""
-            name: root.icon
-            size: 22
-            color: root.danger && !root.filled ? Theme.errorText : Theme.text
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Text {
-            text: root.text
-            color: root.danger && !root.filled ? Theme.errorText : Theme.text
-            font.pixelSize: root.fontSize
-            font.weight: root.filled ? Font.DemiBold : Font.Normal
-            anchors.verticalCenter: parent.verticalCenter
-        }
+        text: root.text
+        color: root.danger && !root.filled ? Theme.errorText : Theme.text
+        font.pixelSize: root.fontSize
+        font.weight: root.filled ? Font.DemiBold : Font.Normal
     }
-    Clickable { label: root.text;
+    Clickable {
         id: mouse
-        anchors.fill: parent
-        hoverEnabled: true
+        label: root.text
         enabled: root.active
-        cursorShape: Qt.PointingHandCursor
+        anchors.fill: parent
         onClicked: root.clicked()
     }
 }

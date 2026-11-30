@@ -55,13 +55,6 @@ Rectangle {
         anchors.rightMargin: 24
         spacing: 22
 
-        Text {
-            text: app.t["SCREENS"]
-            color: Theme.muted
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
-        }
-
         Repeater {
             model: app.monitors
             delegate: Item {

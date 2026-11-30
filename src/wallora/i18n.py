@@ -11,7 +11,6 @@ DE = {
     "Wallpapers": "Wallpaper",
     "Settings": "Einstellungen",
     # Sidebar
-    "SCREENS": "BILDSCHIRME",
     "Left": "Links",
     "Right": "Rechts",
     "Screen": "Bildschirm",
@@ -24,8 +23,8 @@ DE = {
     "Minimize": "Minimieren",
     "Maximize": "Maximieren",
     "Close": "Schließen",
-    "List view": "Listenansicht",
-    "Grid view": "Rasteransicht",
+    "List": "Liste",
+    "Grid": "Raster",
     "List refreshed – %1 new wallpaper": "Liste aktualisiert – %1 neues Wallpaper",
     "List refreshed – %1 new wallpapers": "Liste aktualisiert – %1 neue Wallpaper",
     "List refreshed – nothing new": "Liste aktualisiert – nichts Neues",

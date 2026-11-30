@@ -10,9 +10,9 @@ Item {
     property string currentId
     property string emptyText: app.t["No wallpapers found"]
 
-    // Groups of items per row: a pair (2 + 1 wide) followed by a row of three (1 + 1 + 1)
+    // Groups of items per row: a 3:2 pair, then a 2:3 pair, so the rhythm alternates without one tile taking over
     readonly property var gridRows: {
-        const pattern = [[2, 1], [1, 1, 1]]
+        const pattern = [[3, 2], [2, 3]]
         const rows = []
         let i = 0
         let k = 0
@@ -29,35 +29,49 @@ Item {
         return rows
     }
 
+    // Favorite as a word, not an icon
+    component FavoriteToggle: Item {
+        id: toggle
+        required property var item
+        readonly property bool favorite: app.favorites.indexOf(item.id) >= 0
+        width: favoriteText.implicitWidth
+        height: favoriteText.implicitHeight
+        Text {
+            id: favoriteText
+            text: toggle.favorite ? app.t["Favorite ✓"] : app.t["Favorite"]
+            color: toggle.favorite || favoriteClick.containsMouse ? Theme.text : Theme.muted
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+            font.underline: favoriteClick.containsMouse
+        }
+        Clickable {
+            id: favoriteClick
+            label: app.t["Favorite"]
+            checkable: true
+            checked: toggle.favorite
+            anchors.fill: parent
+            onClicked: app.toggleFavorite(toggle.item.id)
+        }
+    }
+
     // Renderer errors seen during a preview, or a puppet character the official renderer can't animate
     component WarningSign: Item {
         required property var item
         readonly property bool problem: app.problems[item.id] !== undefined
         visible: problem || item.puppet
-        width: 24; height: 24
-        SvgIcon { anchors.centerIn: parent; name: "warning"; size: 18; color: Theme.warnText }
+        width: noteText.implicitWidth
+        height: noteText.implicitHeight
+        Text {
+            id: noteText
+            text: app.t["Note:"]
+            color: Theme.warnText
+            font.pixelSize: 15
+            font.weight: Font.DemiBold
+        }
         MouseArea { id: warningMouse; anchors.fill: parent; hoverEnabled: true }
         ToolTip.visible: warningMouse.containsMouse
         ToolTip.delay: 300
         ToolTip.text: problem ? app.t["May look wrong on Linux"] : app.t["Character may look distorted on Linux"]
-    }
-
-    component FavoriteToggle: Item {
-        id: toggle
-        required property var item
-        readonly property bool favorite: app.favorites.indexOf(item.id) >= 0
-        width: 36; height: 36
-        SvgIcon {
-            anchors.centerIn: parent
-            size: 26
-            name: toggle.favorite ? "heart-filled" : "heart"
-            color: toggle.favorite ? Theme.favorite : Theme.textSoft
-        }
-        Clickable { label: app.t["Favorite"];
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: app.toggleFavorite(toggle.item.id)
-        }
     }
 
     // One row of the list
@@ -76,8 +90,11 @@ Item {
             border.width: card.selected ? 2 : 1
             border.color: card.live ? Theme.live : card.selected ? Theme.accent : Theme.border
         }
-        Clickable { label: card.item.title;
+        Clickable {
             id: cardMouse
+            label: card.item.title
+            checkable: true
+            checked: card.selected
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
@@ -85,20 +102,15 @@ Item {
         }
     }
 
-    // One tile of the grid: image, title, status words under it
+    // One tile of the grid: image, title, then status words under it
     component Tile: Item {
         id: tile
         required property var item
         readonly property bool selected: item.id === root.selectedId
         readonly property bool live: selected && app.previewActive
-        height: width * 9 / 16 + 74
+        height: width * 9 / 16 + 80
         opacity: app.pendingDeletes.indexOf(item.id) >= 0 ? 0.4 : 1
 
-        Clickable { label: tile.item.title;
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: app.select(tile.item.id)
-        }
         Thumbnail {
             id: image
             width: parent.width
@@ -121,7 +133,7 @@ Item {
             id: tileTitle
             anchors.top: image.bottom
             anchors.topMargin: 14
-            width: parent.width - 40
+            width: parent.width
             text: tile.item.title
             textFormat: Text.PlainText
             color: Theme.text
@@ -131,18 +143,24 @@ Item {
         }
         Row {
             anchors.top: tileTitle.bottom
-            anchors.topMargin: 4
-            spacing: 14
+            anchors.topMargin: 6
+            spacing: 16
             LiveBadge { visible: tile.live }
             Badge { visible: tile.item.id === root.currentId; kind: "CURRENT" }
             Badge { visible: tile.item.isNew; kind: "NEW" }
             WarningSign { item: tile.item }
+            FavoriteToggle { item: tile.item }
         }
-        FavoriteToggle {
-            item: tile.item
-            anchors.right: parent.right
-            anchors.top: tileTitle.top
-            anchors.topMargin: -6
+        // Clicking anywhere on the tile selects it; the favorite word sits above this area
+        Clickable {
+            label: tile.item.title
+            checkable: true
+            checked: tile.selected
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: app.select(tile.item.id)
+            z: -1
         }
     }
 
@@ -185,7 +203,7 @@ Item {
                     width: list.width - 300
                 }
                 Row {
-                    spacing: 14
+                    spacing: 16
                     LiveBadge { visible: row.live; anchors.verticalCenter: parent.verticalCenter }
                     Badge { visible: row.item.id === root.currentId; kind: "CURRENT" }
                     Badge { visible: row.item.isNew; kind: "NEW" }
@@ -201,20 +219,23 @@ Item {
         }
     }
 
-    // Tile grid: rows built from gridRows, each row shares the full width
+    // Tile grid: rows built from gridRows, each row shares the full width.
+    // The inset keeps the selection ring inside the clipped area.
     Flickable {
         id: gridView
         anchors.fill: parent
         visible: root.grid
         clip: true
-        contentHeight: gridColumn.height
+        contentHeight: gridColumn.height + 12
         ScrollBar.vertical: ScrollBar {
             contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.scrollbar }
         }
         Column {
             id: gridColumn
-            width: gridView.width - 16
-            spacing: 32
+            x: 8
+            y: 8
+            width: gridView.width - 32
+            spacing: 36
             Repeater {
                 model: root.grid ? root.gridRows : []
                 delegate: Row {
@@ -222,7 +243,7 @@ Item {
                     required property var modelData
                     readonly property real spanSum: modelData.reduce((sum, cell) => sum + cell.span, 0)
                     width: gridColumn.width
-                    spacing: 22
+                    spacing: 24
                     Repeater {
                         model: rowItem.modelData
                         delegate: Tile {
