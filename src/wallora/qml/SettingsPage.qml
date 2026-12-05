@@ -24,23 +24,6 @@ Rectangle {
         function onMonitorChanged() { root.load() }
     }
 
-    component Toggle: Rectangle {
-        id: toggle
-        property bool checked
-        property string label: ""
-        signal toggled()
-        width: 58; height: 32; radius: 16
-        color: checked ? Theme.accent : Theme.border
-        border.color: checked ? Theme.accentLight : Theme.border
-        Rectangle {
-            width: 24; height: 24; radius: 12; y: 4
-            x: toggle.checked ? toggle.width - width - 4 : 4
-            color: Theme.text
-            Behavior on x { NumberAnimation { duration: 120 } }
-        }
-        Clickable { label: toggle.label; checkable: true; checked: toggle.checked; anchors.fill: parent; onClicked: toggle.toggled() }
-    }
-
     component Segmented: Rectangle {
         id: segmented
         property var choices: []   // [[value, label], ...]
@@ -108,37 +91,14 @@ Rectangle {
             title: app.t["Volume"]
             hint: app.t["Only when sound is on"]
             opacity: root.sound ? 1 : 0.4
-            Item {
+            ValueSlider {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 360; height: 32
-                // Keyboard: Tab reaches the slider, Left and Right change it in steps of 5
-                activeFocusOnTab: root.sound
-                Accessible.role: Accessible.Slider
-                Accessible.name: app.t["Volume"]
-                Keys.onLeftPressed: root.volume = Math.max(0, root.volume - 5)
-                Keys.onRightPressed: root.volume = Math.min(100, root.volume + 5)
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    radius: Theme.radiusS
-                    color: "transparent"
-                    border.width: 2
-                    border.color: Theme.accentLight
-                    visible: parent.activeFocus
-                }
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.border }
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * root.volume / 100
-                            height: 6; radius: 3; color: Theme.accent }
-                Rectangle { x: parent.width * root.volume / 100 - width / 2; anchors.verticalCenter: parent.verticalCenter
-                            width: 22; height: 22; radius: 11; color: Theme.text; border.color: Theme.accentLight; border.width: 2 }
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: root.sound
-                    cursorShape: Qt.PointingHandCursor
-                    function setFrom(x) { root.volume = Math.round(Math.max(0, Math.min(1, x / width)) * 100) }
-                    onPressed: m => setFrom(m.x)
-                    onPositionChanged: m => setFrom(m.x)
-                }
+                width: 360
+                enabled: root.sound
+                keyStep: 5
+                value: root.volume
+                label: app.t["Volume"]
+                onMoved: v => root.volume = v
             }
             Text { x: 380; anchors.verticalCenter: parent.verticalCenter; text: root.volume + " %"; color: Theme.text; font.pixelSize: 18 }
         }

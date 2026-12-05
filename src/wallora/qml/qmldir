@@ -10,3 +10,5 @@ WallpaperList 1.0 WallpaperList.qml
 DetailPanel 1.0 DetailPanel.qml
 SettingsPage 1.0 SettingsPage.qml
 Clickable 1.0 Clickable.qml
+Toggle 1.0 Toggle.qml
+ValueSlider 1.0 ValueSlider.qml
