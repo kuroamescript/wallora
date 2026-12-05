@@ -99,7 +99,7 @@ DE = {
     # Backend messages
     "The wallpaper crashed – the previous one is running again.": "Das Wallpaper ist abgestürzt – das vorherige läuft wieder.",
     "Applied": "Übernommen",
-    "Apply or cancel the preview first": "Erst Übernehmen oder Abbrechen",
+    "The settings could not be saved.": "Die Einstellungen konnten nicht gespeichert werden.",
     "The wallpaper crashes with these settings – previous settings restored.":
         "Mit diesen Einstellungen stürzt das Wallpaper ab – alte Einstellungen wiederhergestellt.",
     "“%1” is running on %2 – choose a different wallpaper there first.":

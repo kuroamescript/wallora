@@ -246,13 +246,16 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertEqual(len(messages), 1)
 
     # --- options -----------------------------------------------------------
-    def test_options_blocked_during_preview(self):
-        messages = []
-        self.b.message.connect(messages.append)
+    def test_options_during_preview_are_saved_and_previewed(self):
+        # Turning the sound on while customizing a wallpaper must be heard in that preview right away
         self.b.select("22")
         pump(400)
-        self.b.applyOptions({"fps": 60})
-        self.assertEqual(messages, ["Apply or cancel the preview first"])
+        service = self.services["DP-1"]
+        self.b.applyOptions({"sound": True})
+        self.assertEqual(service.previews, ["22", "22"])   # restarted with the new flags
+        self.assertEqual(service.applied, [])              # the previewed wallpaper is still not applied
+        self.assertTrue(self.b.previewActive)
+        self.assertTrue(self.b.options["sound"])
 
     def test_options_build_flags(self):
         calls = []

@@ -377,12 +377,20 @@ class Backend(QObject):
     @pyqtSlot("QVariantMap")
     def applyOptions(self, changes):
         service = self._services[self._monitor]
-        if service.preview_active:
-            self.message.emit(self._tr("Apply or cancel the preview first"))
-            return
         if self._busy:
             return
         flags = config.options_to_flags(dict(self.options, **changes))
+        if service.preview_active:
+            # Save for this screen and restart the preview with it (e.g. sound on while customizing).
+            # The preview shows a crash itself; Cancel then starts the old wallpaper with these options.
+            try:
+                config.write_text(self._config_path, config.set_value(self._config_text(), f"{self._monitor}.opts", flags))
+            except OSError:
+                self.message.emit(self._tr("The settings could not be saved."))
+                return
+            self.configChanged.emit()
+            self._start_preview()
+            return
         self._in_background(lambda: service.apply(flags=flags),
                             self._tr("The wallpaper crashes with these settings – previous settings restored."))
 
