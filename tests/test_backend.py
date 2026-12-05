@@ -1,4 +1,4 @@
-import json, tempfile, time, unittest
+import json, subprocess, tempfile, time, unittest
 from pathlib import Path
 
 from PyQt6.QtCore import QEventLoop, QTimer, QUrl
@@ -299,8 +299,21 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertEqual([(w["id"], w["isNew"]) for w in self.b.wallpapers], [("22", True), ("11", False)])
 
     def test_version(self):
+        self.assertEqual(self.b.version, backend.shown_version())
+
+    def test_shown_version_installed_copy_is_the_release(self):
         from wallora import __version__
-        self.assertEqual(self.b.version, __version__)
+        from wallora.backend import shown_version
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(shown_version(Path(d)), __version__)
+
+    def test_shown_version_in_a_checkout_names_the_commit(self):
+        from wallora.backend import shown_version
+        with tempfile.TemporaryDirectory() as d:
+            git = lambda *a: subprocess.run(["git", "-C", d, *a], check=True, capture_output=True)
+            git("init", "-q"); git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x")
+            git("tag", "v9.9.9"); git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "y")
+            self.assertRegex(shown_version(Path(d)), r"^9\.9\.9-1-g[0-9a-f]+$")
 
     # --- delete ------------------------------------------------------------
     def test_web_wallpapers_only_with_wallora_renderer(self):

@@ -14,6 +14,19 @@ VALID_MONITOR = re.compile(r"^[A-Za-z0-9_:-]+$")   # used in unit names and conf
 PROBLEM_CHECK_AFTER = 3   # seconds of live preview before the renderer's output is checked for errors
 
 
+def shown_version(root=Path(__file__).resolve().parents[2]):
+    """The release version; run from a git checkout, also how far past the last tag it is, so a test build
+    never looks like the release (e.g. 0.4.1-3-g81bb072)."""
+    if not (root / ".git").exists():   # installed copy: never describe some unrelated repository above it
+        return __version__
+    try:
+        out = subprocess.run(["git", "-C", str(root), "describe", "--tags", "--dirty"],
+                             capture_output=True, text=True, timeout=2).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    return out.removeprefix("v") or __version__
+
+
 def monitor_list(screens):
     """Screens from left to right, with a readable position (left/right when there are two)."""
     ordered = sorted((s for s in screens if VALID_MONITOR.match(s.name())), key=lambda s: s.geometry().x())
@@ -81,6 +94,7 @@ class Backend(QObject):
         self._seen_path, self._settings_path, self._cache_path = Path(seen_path), Path(settings_path), Path(cache_path)
         self._workshop = Path(workshop_dir) if workshop_dir else catalog.find_workshop_dir()
         self._acf = Path(acf_path) if acf_path else catalog.subscription_file(self._workshop)
+        self._version = shown_version()
 
         # Language: passed explicitly (tests) > saved > system language
         saved = config.load_json(self._settings_path, {}).get("language")
@@ -163,7 +177,7 @@ class Backend(QObject):
 
     @pyqtProperty(str, constant=True)
     def version(self):
-        return __version__
+        return self._version
 
     @pyqtProperty(str, constant=True)
     def renderer(self):
@@ -522,7 +536,7 @@ class Backend(QObject):
 
     @pyqtSlot(str)
     def reportProblem(self, wallpaper_id):
-        url = problems.report_url(wallpaper_id, self._title(wallpaper_id), __version__, self._renderer,
+        url = problems.report_url(wallpaper_id, self._title(wallpaper_id), self._version, self._renderer,
                                   self._problems.get(wallpaper_id, []), self._excerpts.get(wallpaper_id, ""))
         if not open_url(url):
             self.message.emit(self._tr("Could not open the browser."))

@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Added
 
 - **Wallpaper settings:** scene wallpapers that bring their own options (colors, switches, sliders, choices, text) get a **Customize** panel. Every change plays on your desktop right away; **Apply** keeps it for that wallpaper, **Cancel** undoes it, and **Reset to defaults** goes back to the creator's values.
+- **Version in the corner:** the bottom left of the window shows which version is running. A build run from a git checkout also shows the commit (e.g. `0.4.1-3-g81bb072`), so a test build never looks like the release.
 
 ## [0.4.1] - 2026-11-30
 

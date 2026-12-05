@@ -116,8 +116,8 @@ Rectangle {
     }
 
     Column {
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 28
+        anchors.bottom: versionText.top
+        anchors.bottomMargin: 14
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: 32
@@ -144,5 +144,17 @@ Rectangle {
             color: Theme.muted
             font.pixelSize: 14
         }
+    }
+
+    // Which build is running: a test build from git shows the commit (e.g. 0.4.1-3-g81bb072)
+    Text {
+        id: versionText
+        anchors.left: parent.left
+        anchors.leftMargin: 32
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 12
+        text: "v" + app.version
+        color: Theme.muted
+        font.pixelSize: 12
     }
 }
