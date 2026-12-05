@@ -44,7 +44,6 @@ ApplicationWindow {
     onClosing: close => { close.accepted = !app.busy; app.cancel() }
     Connections {
         target: app
-        function onCloseRequested() { Qt.quit() }
         function onMessage(text) { toast.show(text) }
     }
 

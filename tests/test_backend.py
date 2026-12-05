@@ -206,8 +206,8 @@ class BackendTest(Fixture, unittest.TestCase):
     # --- background check ------------------------------------------------
     def test_cancel_blocked_during_check(self):
         self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None, property_texts=None: time.sleep(0.4) or True
-        closed = []
-        self.b.closeRequested.connect(lambda: closed.append(1))
+        messages = []
+        self.b.message.connect(messages.append)
         self.b.select("22"); pump(400)
         self.b.apply()
         self.assertTrue(self.b.busy)
@@ -215,7 +215,7 @@ class BackendTest(Fixture, unittest.TestCase):
         self.b.cancel()
         self.assertEqual(self.services["DP-1"].cancels, cancels)
         self.wait_until_idle()
-        self.assertEqual(closed, [1])   # only the close after a successful check
+        self.assertEqual(messages, ["Applied"])   # Wallora stays open and says so
 
     def test_shutdown_waits_for_check(self):
         finished = []
@@ -408,14 +408,11 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertTrue((self.ws / "22").exists())
         self.assertEqual(self.b.pendingDeletes, ["22"])
 
-    def test_delete_discards_preview_without_closing(self):
-        closed = []
-        self.b.closeRequested.connect(lambda: closed.append(1))
+    def test_delete_discards_preview(self):
         self.b.select("22"); pump(400)
         self.b.deleteWallpaper("22")
         self.assertFalse(self.b.previewActive)
         self.assertEqual(self.b.selectedId, "")
-        self.assertEqual(closed, [])
 
     def test_delete_when_steam_cannot_open(self):
         backend.open_in_steam = lambda url: False

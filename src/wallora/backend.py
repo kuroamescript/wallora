@@ -77,8 +77,7 @@ class Backend(QObject):
     propertiesChanged = pyqtSignal()      # which properties the shown wallpaper has
     propertyStateChanged = pyqtSignal()   # their values and which of them show
     message = pyqtSignal(str)
-    closeRequested = pyqtSignal()
-    _finished = pyqtSignal(bool, str, bool)  # success, error text, close afterwards
+    _finished = pyqtSignal(bool, str, str)  # success, error text, text on success (may be empty)
 
     def __init__(self, service_factory=None, workshop_dir=None, config_path=None, favorites_path=None,
                  cache_path=catalog.CACHE, seen_path=None, monitors=None, acf_path=None,
@@ -319,7 +318,7 @@ class Backend(QObject):
         self.problemsChanged.emit()
 
     # --- apply / cancel / options ---------------------------------------
-    def _in_background(self, work, error_text, close_after):
+    def _in_background(self, work, error_text, done_text=""):
         self._debounce.stop()
         self._preview_watch.stop()
         self._set_busy(True)
@@ -330,21 +329,19 @@ class Backend(QObject):
             except Exception:
                 traceback.print_exc()
                 ok = False
-            self._finished.emit(ok, error_text, close_after)
+            self._finished.emit(ok, error_text, done_text)
 
         # Not a daemon: shutdown() waits, so the check and rollback never stop half-way
         self._thread = threading.Thread(target=run)
         self._thread.start()
 
-    def _after_background(self, ok, error_text, close_after):
+    def _after_background(self, ok, error_text, done_text):
         self._set_busy(False)
         self.previewChanged.emit()
         self._set_failed(False)
         self.configChanged.emit()
-        if not ok:
-            self.message.emit(error_text)
-        elif close_after:
-            self.closeRequested.emit()
+        if not ok or done_text:
+            self.message.emit(done_text if ok else error_text)
 
     @pyqtSlot()
     def apply(self):
@@ -362,7 +359,7 @@ class Backend(QObject):
         texts = properties.changed_texts(self._items_of(wallpaper_id), {**saved, **draft}) if draft else None
         self._drafts.clear()
         self._in_background(lambda: service.apply(wallpaper_id=wallpaper_id, property_texts=texts),
-                            self._tr("The wallpaper crashed – the previous one is running again."), True)
+                            self._tr("The wallpaper crashed – the previous one is running again."), self._tr("Applied"))
 
     @pyqtSlot()
     def cancel(self):
@@ -376,7 +373,6 @@ class Backend(QObject):
         self._set_failed(False)
         self.previewChanged.emit()
         self.propertyStateChanged.emit()
-        self.closeRequested.emit()
 
     @pyqtSlot("QVariantMap")
     def applyOptions(self, changes):
@@ -388,8 +384,7 @@ class Backend(QObject):
             return
         flags = config.options_to_flags(dict(self.options, **changes))
         self._in_background(lambda: service.apply(flags=flags),
-                            self._tr("The wallpaper crashes with these settings – previous settings restored."),
-                            False)
+                            self._tr("The wallpaper crashes with these settings – previous settings restored."))
 
     def shutdown(self):
         """Called on exit: let a running check finish, then stop any preview."""

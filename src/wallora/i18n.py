@@ -98,6 +98,7 @@ DE = {
     "Version %1": "Version %1",
     # Backend messages
     "The wallpaper crashed – the previous one is running again.": "Das Wallpaper ist abgestürzt – das vorherige läuft wieder.",
+    "Applied": "Übernommen",
     "Apply or cancel the preview first": "Erst Übernehmen oder Abbrechen",
     "The wallpaper crashes with these settings – previous settings restored.":
         "Mit diesen Einstellungen stürzt das Wallpaper ab – alte Einstellungen wiederhergestellt.",
