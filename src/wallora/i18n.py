@@ -99,6 +99,8 @@ DE = {
     # Backend messages
     "The wallpaper crashed – the previous one is running again.": "Das Wallpaper ist abgestürzt – das vorherige läuft wieder.",
     "Applied": "Übernommen",
+    "Sound is off on this screen.": "Der Ton ist auf diesem Bildschirm aus.",
+    "Turn sound on": "Ton einschalten",
     "The settings could not be saved.": "Die Einstellungen konnten nicht gespeichert werden.",
     "The wallpaper crashes with these settings – previous settings restored.":
         "Mit diesen Einstellungen stürzt das Wallpaper ab – alte Einstellungen wiederhergestellt.",

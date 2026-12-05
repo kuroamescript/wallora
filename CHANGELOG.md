@@ -15,6 +15,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - **Wallora stays open** after Apply and Cancel, and says “Applied” when the new wallpaper runs. Before, both buttons closed the window, which looked like a crash, above all after customizing a wallpaper. Close Wallora with the × as usual.
 - **Settings during a preview:** Apply on the Settings page now works while a wallpaper is previewed or customized. The options are saved for that screen and the preview restarts with them, so turning the sound on is heard right away. Before, Wallora refused with “Apply or cancel the preview first”.
+- **Sound hint in Customize:** while the sound is off on a screen, the Customize panel says so and offers **Turn sound on**, so music settings are no longer changed without being heard.
 
 ## [0.4.1] - 2026-11-30
 

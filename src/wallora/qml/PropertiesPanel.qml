@@ -84,10 +84,35 @@ Rectangle {
         color: Theme.muted
         font.pixelSize: 15
     }
+    // Music and sound settings stay silent while the screen's sound is off (Settings page): say so and offer the switch here
+    Flow {
+        id: soundNote
+        x: 24
+        anchors.top: hint.bottom
+        anchors.topMargin: visible ? 10 : 0
+        width: parent.width - 48
+        height: visible ? implicitHeight : 0
+        visible: root.items.length > 0 && !app.options.sound
+        spacing: 12
+        Text {
+            text: app.t["Sound is off on this screen."]
+            color: Theme.textSoft
+            font.pixelSize: 15
+        }
+        Text {
+            text: app.t["Turn sound on"]
+            color: soundMouse.containsMouse ? Theme.text : Theme.accentLight
+            font.pixelSize: 15
+            font.underline: soundMouse.containsMouse
+            opacity: app.busy ? 0.45 : 1
+            Clickable { id: soundMouse; enabled: !app.busy; label: app.t["Turn sound on"]; anchors.fill: parent
+                        onClicked: app.applyOptions({ sound: true }) }
+        }
+    }
 
     Flickable {
         id: scroller
-        anchors.top: hint.bottom
+        anchors.top: soundNote.bottom
         anchors.topMargin: 12
         anchors.left: parent.left
         anchors.right: parent.right

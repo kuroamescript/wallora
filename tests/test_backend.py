@@ -626,6 +626,17 @@ class PropertiesPanelTest(Fixture, unittest.TestCase):
         self.assertEqual(swatch.property("color").name(), "#ff8000")
         self.assertTrue(self.find("ValueSlider", label="Size")[0].property("activeFocusOnTab"))
 
+    def test_sound_off_is_shown_and_turned_on_from_the_panel(self):
+        # Music settings are useless while the screen is silent: the panel says so and turns the sound on itself
+        from PyQt6.QtCore import Qt
+        flags = []
+        self.services["DP-1"].apply = lambda **kw: flags.append(kw.get("flags")) or True
+        switch = [c for c in self.find("Clickable", label="Turn sound on") if c.isVisible()]
+        self.assertEqual(len(switch), 1)
+        self.press(switch[0], Qt.Key.Key_Return)
+        self.wait_until_idle()
+        self.assertNotIn("--silent", flags[0])   # the fake service saves nothing, so the flags are the proof
+
     def test_keyboard_changes_values_and_esc_closes(self):
         from PyQt6.QtCore import Qt
         self.press(self.find("ValueSlider", label="Size")[0], Qt.Key.Key_Right)
