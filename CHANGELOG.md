@@ -6,9 +6,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
 ### Added
 
-- **Wallpaper settings:** scene wallpapers that bring their own options (colors, switches, sliders, choices, text) get a **Customize** panel. Every change plays on your desktop right away; **Apply** keeps it for that wallpaper, **Cancel** undoes it, and **Reset to defaults** goes back to the creator's values.
+- **Wallpaper settings:** scene wallpapers that bring their own options (colors, switches, sliders, choices, text) get a **Customize** panel. Every change plays on your desktop right away; **Apply** keeps it for that wallpaper, **Cancel** undoes it, and **Reset to defaults** goes back to the creator's values. Wallpapers that pick their music in their settings play it with wallora-renderer 0.6 or newer.
 - **Version in the corner:** the bottom left of the window shows which version is running. A build run from a git checkout also shows the commit (e.g. `0.4.1-3-g81bb072`), so a test build never looks like the release.
 
 ### Changed
@@ -125,7 +127,8 @@ First public development release.
 - The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
 - So far only tested on KDE Plasma 6 (Wayland).
 
-[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/kuroamescript/wallora/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/kuroamescript/wallora/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/kuroamescript/wallora/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kuroamescript/wallora/compare/v0.2.0...v0.3.0
