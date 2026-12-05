@@ -5,7 +5,7 @@ from pathlib import Path
 from PyQt6.QtCore import QFileSystemWatcher, QObject, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QDesktopServices, QGuiApplication
 
-from . import __version__, catalog, config, i18n, problems
+from . import __version__, catalog, config, i18n, problems, properties
 from .service import WallpaperService, find_renderer
 
 WORKSHOP_URL = "https://steamcommunity.com/app/431960/workshop/"
@@ -61,6 +61,8 @@ class Backend(QObject):
     languageChanged = pyqtSignal()
     pendingDeletesChanged = pyqtSignal()
     problemsChanged = pyqtSignal()
+    propertiesChanged = pyqtSignal()      # which properties the shown wallpaper has
+    propertyStateChanged = pyqtSignal()   # their values and which of them show
     message = pyqtSignal(str)
     closeRequested = pyqtSignal()
     _finished = pyqtSignal(bool, str, bool)  # success, error text, close afterwards
@@ -104,6 +106,11 @@ class Backend(QObject):
         self._pending_deletes = {}   # ID → title, waiting for the user to unsubscribe in Steam
         self._items = []
         self._thread = None
+        self._property_items = {}   # ID → property definitions (read on demand)
+        self._drafts = {}           # ID → changed property values (key → text) until Apply or Cancel
+        self._properties_for = self._selected or self.currentId
+        for signal in (self.selectionChanged, self.configChanged, self.monitorChanged):
+            signal.connect(self._update_property_target)
 
         self._debounce = QTimer(self, singleShot=True, interval=300, timeout=self._start_preview)
         self._preview_watch = QTimer(self, interval=1000, timeout=self._check_preview)
@@ -145,7 +152,10 @@ class Backend(QObject):
         # New ones first (newest on top), then alphabetical as before
         raw.sort(key=lambda e: (not e["isNew"], -e["seen"] if e["isNew"] else 0))
         self._items = raw
+        self._property_items = {}   # Steam may have updated a wallpaper
         self.wallpapersChanged.emit()
+        self.propertiesChanged.emit()
+        self.propertyStateChanged.emit()
 
     @pyqtProperty("QVariantList", notify=wallpapersChanged)
     def wallpapers(self):
@@ -215,6 +225,7 @@ class Backend(QObject):
             return
         self._debounce.stop()
         self._services[self._monitor].cancel()
+        self._drafts.clear()
         self._monitor = name
         self.previewChanged.emit()
         self._set_selected("")
@@ -263,7 +274,8 @@ class Backend(QObject):
         if self._selected:
             self._preview_checks = 0
             self._set_failed(False)
-            started = self._services[self._monitor].preview(self._selected) is not False
+            service = self._services[self._monitor]
+            started = service.preview(self._selected, self._drafts.get(self._selected)) is not False
             self.previewChanged.emit()
             if not started:
                 self._set_failed(True)
@@ -328,10 +340,14 @@ class Backend(QObject):
         if self._debounce.isActive():   # Apply right after the click: preview not started yet
             self._debounce.stop()
             self._start_preview()
-        if not service.preview_active or not wallpaper_id or wallpaper_id == self.currentId:
+        draft = self._drafts.get(wallpaper_id)
+        if not service.preview_active or not wallpaper_id or (wallpaper_id == self.currentId and not draft):
             self.cancel()
             return
-        self._in_background(lambda: service.apply(wallpaper_id=wallpaper_id),
+        saved = self._saved_properties(wallpaper_id)
+        texts = properties.changed_texts(self._items_of(wallpaper_id), {**saved, **draft}) if draft else None
+        self._drafts.clear()
+        self._in_background(lambda: service.apply(wallpaper_id=wallpaper_id, property_texts=texts),
                             self._tr("The wallpaper crashed – the previous one is running again."), True)
 
     @pyqtSlot()
@@ -342,8 +358,10 @@ class Backend(QObject):
         self._preview_watch.stop()
         for service in self._services.values():
             service.cancel()
+        self._drafts.clear()
         self._set_failed(False)
         self.previewChanged.emit()
+        self.propertyStateChanged.emit()
         self.closeRequested.emit()
 
     @pyqtSlot("QVariantMap")
@@ -366,6 +384,58 @@ class Backend(QObject):
         for service in self._services.values():
             service.cancel()
 
+    # --- wallpaper properties (colours, switches … the wallpaper brings along) ---
+    def _items_of(self, wallpaper_id):
+        if wallpaper_id not in self._property_items:
+            self._property_items[wallpaper_id] = catalog.wallpaper_properties(self._workshop, wallpaper_id)
+        return self._property_items[wallpaper_id]
+
+    def _saved_properties(self, wallpaper_id):
+        return properties.read(properties.args_path(self._config_path, wallpaper_id))
+
+    def _update_property_target(self):
+        """The properties belong to the wallpaper shown at the top: the selected one, else the current one."""
+        target = self._selected or self.currentId
+        if target != self._properties_for:
+            self._properties_for = target
+            self.propertiesChanged.emit()
+        self.propertyStateChanged.emit()
+
+    @pyqtProperty("QVariantList", notify=propertiesChanged)
+    def propertyItems(self):
+        return self._items_of(self._properties_for) if self._properties_for else []
+
+    @pyqtProperty("QVariantMap", notify=propertyStateChanged)
+    def propertyState(self):
+        """key → {"value", "visible"}: the applied value, or the changed one while it is only previewed."""
+        target = self._properties_for
+        items = self._items_of(target) if target else []
+        current = properties.values(items, {**self._saved_properties(target), **self._drafts.get(target, {})})
+        return {i["key"]: {"value": current.get(i["key"]), "visible": properties.visible(i["condition"], current)}
+                for i in items}
+
+    def _show_draft(self, target):
+        self._set_selected(target)   # a changed value plays on the desktop right away, like a clicked wallpaper
+        self.propertyStateChanged.emit()
+        self._debounce.start()
+
+    @pyqtSlot(str, "QVariant")
+    def setPropertyValue(self, key, value):
+        target = self._properties_for
+        item = next((i for i in self._items_of(target) if i["key"] == key), None) if target else None
+        text = properties.to_text(item, value) if item and not self._busy else None
+        if text is not None:
+            self._drafts.setdefault(target, {})[key] = text
+            self._show_draft(target)
+
+    @pyqtSlot()
+    def resetProperties(self):
+        target = self._properties_for
+        controls = [i for i in self._items_of(target) if i["type"] in properties.CONTROLS] if target else []
+        if controls and not self._busy:
+            self._drafts[target] = {i["key"]: properties.to_text(i, i["value"]) for i in controls}
+            self._show_draft(target)
+
     # --- delete (unsubscribe in Steam + remove the files) ----------------
     @pyqtProperty("QVariantList", notify=pendingDeletesChanged)
     def pendingDeletes(self):
@@ -378,6 +448,7 @@ class Backend(QObject):
         self._debounce.stop()
         self._preview_watch.stop()
         self._services[self._monitor].cancel()
+        self._drafts.clear()
         self._set_selected("")
         self._set_failed(False)
         self.previewChanged.emit()

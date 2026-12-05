@@ -3,10 +3,10 @@
 Preview: stop the monitor's systemd user unit and run the renderer as a child process.
 Apply:   write the config, (re)start the unit, check it after a few seconds, roll back on failure.
 """
-import ctypes, shutil, signal, subprocess, time
+import contextlib, ctypes, shutil, signal, subprocess, time
 from pathlib import Path
 
-from . import catalog, config
+from . import catalog, config, properties
 
 UNIT_TEMPLATE = "wallora-wallpaper@{}.service"
 # wallora-renderer is the linux-wallpaperengine fork with fixes upstream doesn't have yet (puppet characters ...)
@@ -66,12 +66,17 @@ class WallpaperService:
         return (config.get_value(self._config(), f"{self.monitor}.opts")
                 or config.options_to_flags(config.DEFAULT_OPTIONS))
 
-    def _command(self, wallpaper_id):
+    def _properties_path(self, wallpaper_id):
+        return properties.args_path(self.config_path, wallpaper_id)
+
+    def _command(self, wallpaper_id, draft):
         # Full folder path and assets dir: the renderer itself only searches the default Steam locations.
         # Per-output flags such as --scaling must come after --screen-root/--bg to apply to that output.
         assets = catalog.assets_dir(self.workshop_dir)
+        texts = {**properties.read(self._properties_path(wallpaper_id)), **(draft or {})}
         # --option=value throughout: Chromium's helper processes (web wallpapers) scramble space separated values
         return [self.renderer, *([f"--assets-dir={assets}"] if assets.is_dir() else []),
+                *properties.arguments(texts),
                 f"--screen-root={self.monitor}", f"--bg={self.workshop_dir / wallpaper_id}",
                 *config.normalize_flags(self._flags()).split()]
 
@@ -91,14 +96,15 @@ class WallpaperService:
         self._systemctl("reset-failed", self.unit)
         return self._systemctl(verb, self.unit)
 
-    def preview(self, wallpaper_id):
-        """Start the preview; False if it could not start at all (the unit is then running again)."""
+    def preview(self, wallpaper_id, draft=None):
+        """Start the preview, with changed but not yet applied property values in draft (key → text).
+        False if it could not start at all (the unit is then running again)."""
         if not self.preview_active:
             self._systemctl("stop", self.unit)
             self.preview_active = True
         self._stop_process()
         try:
-            self._process = self._start(self._command(wallpaper_id))
+            self._process = self._start(self._command(wallpaper_id, draft))
         except OSError:
             self.cancel()
             return False
@@ -125,8 +131,13 @@ class WallpaperService:
         out = self._systemctl("show", "-p", "NRestarts", "--value", self.unit).stdout.strip()
         return int(out or 0)
 
-    def apply(self, wallpaper_id=None, flags=None):
-        """Persist the change and verify the unit survives it; restore the old config otherwise."""
+    def _write_properties(self, path, texts):
+        if path:
+            properties.write(path, texts)
+
+    def apply(self, wallpaper_id=None, flags=None, property_texts=None):
+        """Persist the change and verify the unit survives it; restore the old config otherwise.
+        property_texts replaces the saved property values of wallpaper_id (key → text)."""
         self._stop_process()
         self.preview_active = False
         old = self._config()
@@ -135,9 +146,14 @@ class WallpaperService:
             new = config.set_value(new, self.monitor, wallpaper_id)
         if flags is not None:
             new = config.set_value(new, f"{self.monitor}.opts", flags)
+        props = self._properties_path(wallpaper_id) if wallpaper_id is not None and property_texts is not None else None
+        old_texts = properties.read(props)
         try:
+            self._write_properties(props, property_texts)
             config.write_text(self.config_path, new)
         except OSError:   # e.g. disk full: keep the old wallpaper running
+            with contextlib.suppress(OSError):
+                self._write_properties(props, old_texts)
             if config.get_value(old, self.monitor):
                 self._launch("start")
             return False
@@ -150,6 +166,7 @@ class WallpaperService:
         if self._systemctl("is-active", "--quiet", self.unit).returncode == 0 and self._restart_count() == before:
             return True
         config.write_text(self.config_path, old)
+        self._write_properties(props, old_texts)
         if config.get_value(old, self.monitor):
             self._launch("restart")
         else:

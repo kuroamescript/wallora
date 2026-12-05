@@ -1,4 +1,4 @@
-import subprocess, tempfile, time, unittest
+import os, subprocess, tempfile, time, unittest
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -168,6 +168,31 @@ class ServiceTest(unittest.TestCase):
         self.assertEqual(self.commands[0], ["linux-wallpaperengine", "--screen-root=DP-2",
                                             f"--bg={self.workshop / '5'}", "--volume=40", "--fps=60"])
 
+    def test_property_values_are_passed_to_the_renderer(self):
+        saved = self.config.parent / "properties/5.args"
+        saved.parent.mkdir()
+        saved.write_text("--set-property=birds=1.00000 0.50000 0.00000\n--set-property=size=1\n")
+        self.service.preview("5", {"size": "2"})   # the not yet applied value wins
+        self.assertEqual(self.commands[0][1:4], ["--set-property=birds=1.00000 0.50000 0.00000", "--set-property=size=2",
+                                                 "--screen-root=DP-2"])
+
+    def test_apply_saves_property_values(self):
+        self.service.preview("5")
+        self.assertTrue(self.service.apply(wallpaper_id="5", property_texts={"clock": "false"}))
+        self.assertEqual((self.config.parent / "properties/5.args").read_text(), "--set-property=clock=false\n")
+        self.service.preview("5")
+        self.assertTrue(self.service.apply(wallpaper_id="5", property_texts={}))   # back to the defaults
+        self.assertFalse((self.config.parent / "properties/5.args").exists())
+
+    def test_apply_crash_restores_property_values(self):
+        saved = self.config.parent / "properties/1.args"
+        saved.parent.mkdir()
+        saved.write_text("--set-property=clock=true\n")
+        self.systemctl.crash_after_restart = 1
+        self.service.preview("1")
+        self.assertFalse(self.service.apply(wallpaper_id="1", property_texts={"clock": "false"}))
+        self.assertEqual(saved.read_text(), "--set-property=clock=true\n")
+
     def test_default_flags(self):
         self.service.preview("5")
         self.assertEqual(self.commands[0][-2:], ["--silent", "--scaling=fill"])
@@ -205,6 +230,37 @@ class ServiceTest(unittest.TestCase):
         time.sleep(0.3)
         self.assertFalse(self.service.preview_running())
         self.assertTrue(self.service.preview_active)
+
+
+class RunnerScriptTest(unittest.TestCase):
+    """packaging/wallora-wallpaper, which the systemd unit runs for every screen."""
+    RUNNER = Path(__file__).resolve().parent.parent / "packaging/wallora-wallpaper"
+
+    def run_runner(self, wallpaper, saved):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            renderer = d / "bin/wallora-renderer"   # prints its arguments, one per line
+            renderer.parent.mkdir()
+            renderer.write_text('#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a"; done\n')
+            renderer.chmod(0o755)
+            conf = d / "config/wallora/wallpapers.conf"
+            (conf.parent / "properties").mkdir(parents=True)
+            conf.write_text(f"steam.workshop=/w\nDP-1={wallpaper}\nDP-1.opts=--silent --scaling=fill\n")
+            (conf.parent / f"properties/{wallpaper}.args").write_text(saved)
+            env = dict(os.environ, XDG_CONFIG_HOME=str(d / "config"), PATH=f"{renderer.parent}:/usr/bin:/bin")
+            return subprocess.run(["sh", str(self.RUNNER), "DP-1"], env=env, capture_output=True, text=True,
+                                  check=True).stdout.splitlines()
+
+    def test_saved_property_values_reach_the_renderer_intact(self):
+        # spaces and * stay inside their value; other options in the file are ignored; no final newline needed
+        saved = "--set-property=birds=1.00000 0.50000 0.00000\n--assets-dir=/elsewhere\n--set-property=name=a *"
+        self.assertEqual(self.run_runner("123", saved),
+                         ["--set-property=birds=1.00000 0.50000 0.00000", "--set-property=name=a *",
+                          "--screen-root=DP-1", "--bg=/w/123", "--silent", "--scaling=fill"])
+
+    def test_only_workshop_ids_read_property_files(self):
+        self.assertEqual(self.run_runner("abc", "--set-property=x=1\n"),
+                         ["--screen-root=DP-1", "--bg=/w/abc", "--silent", "--scaling=fill"])
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 import json, re, shutil, struct, subprocess
 from pathlib import Path
 
+from . import properties
 from .config import cache_home
 
 APP_ID = "431960"  # Wallpaper Engine
@@ -180,6 +181,31 @@ def _preset_host(folder, project):
     return folder.parent / dependency
 
 
+def _project(folder):
+    """project.json, the host folder if it is a preset, and the project.json describing what runs."""
+    project = json.loads((folder / "project.json").read_text(encoding="utf-8-sig"))
+    host = _preset_host(folder, project)
+    # a preset's host may still be downloading; presets of presets aren't followed (no type)
+    content = json.loads((host / "project.json").read_text(encoding="utf-8-sig")) if host else project
+    return project, host, content
+
+
+def _properties(project, host, content):
+    if str(content.get("type", "")).lower() != "scene":   # the renderer passes properties to scenes only
+        return []
+    return properties.definitions(content, project.get("preset") if host else None)
+
+
+def wallpaper_properties(workshop_dir, wallpaper_id):
+    """The properties of one wallpaper (see properties.py); [] if it has none or can't be read."""
+    if not (wallpaper_id.isascii() and wallpaper_id.isdigit()):
+        return []
+    try:
+        return _properties(*_project(Path(workshop_dir) / wallpaper_id))
+    except (OSError, ValueError, AttributeError, TypeError, RecursionError):
+        return []
+
+
 def _metadata(folder, kind, project):
     width = height = length = None
     puppet = False
@@ -209,11 +235,9 @@ def entries(workshop_dir, cache_path=CACHE):
             continue
         project_file = folder / "project.json"
         try:
-            project = json.loads(project_file.read_text(encoding="utf-8-sig"))
-            host = _preset_host(folder, project)
-            # a preset's host may still be downloading; presets of presets aren't followed (no type)
-            content = json.loads((host / "project.json").read_text(encoding="utf-8-sig")) if host else project
+            project, host, content = _project(folder)
             kind = TYPES[str(content.get("type", "")).lower()]
+            customizable = properties.has_controls(_properties(project, host, content))
             mtime = project_file.stat().st_mtime
             cached = cache.get(folder.name)
             reusable = cached and cached.get("mtime") == mtime and "puppet" in cached \
@@ -229,7 +253,7 @@ def entries(workshop_dir, cache_path=CACHE):
             "preview": preview.as_uri() if preview else "",
             "width": meta["width"], "height": meta["height"], "length": meta["length"], "size": meta["size"],
             "is4k": (meta["width"] or 0) >= 3840 or "4k" in title.casefold(),
-            "puppet": meta["puppet"], "preset": host is not None,
+            "puppet": meta["puppet"], "preset": host is not None, "customizable": customizable,
             "workshop_url": f"https://steamcommunity.com/sharedfiles/filedetails/?id={folder.name}",
         })
     if new_cache != cache:

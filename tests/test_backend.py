@@ -31,15 +31,16 @@ def acf_with(*ids):
 
 class FakeService:
     def __init__(self, monitor):
-        self.monitor, self.previews, self.cancels = monitor, [], 0
+        self.monitor, self.previews, self.cancels, self.drafts, self.applied = monitor, [], 0, [], []
         self.preview_active = False
         self.output = ""
 
     def renderer_output(self):
         return self.output
 
-    def preview(self, wallpaper_id):
+    def preview(self, wallpaper_id, draft=None):
         self.previews.append(wallpaper_id)
+        self.drafts.append(draft)
         self.preview_active = True
 
     def preview_running(self):
@@ -49,7 +50,8 @@ class FakeService:
         self.cancels += 1
         self.preview_active = False
 
-    def apply(self, wallpaper_id=None, flags=None):
+    def apply(self, wallpaper_id=None, flags=None, property_texts=None):
+        self.applied.append((wallpaper_id, property_texts))
         self.preview_active = False
         return True
 
@@ -100,6 +102,67 @@ class Fixture:
                 return
 
 
+class PropertiesTest(Fixture, unittest.TestCase):
+    PROJECT = {"title": "Alpha", "type": "scene", "general": {"properties": {
+        "clock": {"order": 1, "text": "Clock", "type": "bool", "value": True},
+        "size": {"order": 2, "text": "Size", "type": "slider", "min": 0, "max": 2, "value": 1,
+                 "condition": "clock.value == true"},
+    }}}
+
+    def setUp(self):
+        super().setUp()
+        (self.ws / "11/project.json").write_text(json.dumps(self.PROJECT))
+        self.saved = self.config.parent / "properties/11.args"
+        self.b.reload()
+
+    def state(self):
+        return {key: (s["value"], s["visible"]) for key, s in self.b.propertyState.items()}
+
+    def test_properties_of_the_current_wallpaper(self):
+        self.assertEqual([i["key"] for i in self.b.propertyItems], ["clock", "size"])
+        self.assertEqual(self.state(), {"clock": (True, True), "size": (1, True)})
+        self.assertTrue(next(w for w in self.b.wallpapers if w["id"] == "11")["customizable"])
+        self.assertFalse(next(w for w in self.b.wallpapers if w["id"] == "22")["customizable"])
+        self.b.select("22")
+        self.assertEqual(self.b.propertyItems, [])
+
+    def test_a_change_is_previewed_and_kept_with_apply(self):
+        self.b.setPropertyValue("clock", False)
+        self.assertEqual(self.state(), {"clock": (False, True), "size": (1, False)})   # its condition hides "size"
+        pump(400)
+        service = self.services["DP-1"]
+        self.assertEqual((service.previews, service.drafts), (["11"], [{"clock": "false"}]))
+        self.b.apply()   # the same wallpaper with changed values still counts as a change
+        self.wait_until_idle()
+        self.assertEqual(service.applied, [("11", {"clock": "false"})])
+
+    def test_cancel_throws_the_changes_away(self):
+        self.saved.parent.mkdir()
+        self.saved.write_text("--set-property=size=2\n")
+        self.b.setPropertyValue("size", 0.5)
+        self.assertEqual(self.state()["size"], (0.5, True))
+        self.b.cancel()
+        self.assertEqual(self.state()["size"], (2, True))
+        self.assertEqual(self.services["DP-1"].applied, [])
+
+    def test_reset_goes_back_to_the_defaults(self):
+        self.saved.parent.mkdir()
+        self.saved.write_text("--set-property=clock=false\n--set-property=size=2\n")
+        self.b.resetProperties()
+        self.assertEqual(self.state(), {"clock": (True, True), "size": (1, True)})
+        pump(400)
+        self.b.apply()
+        self.wait_until_idle()
+        self.assertEqual(self.services["DP-1"].applied, [("11", {})])   # nothing left to save
+
+    def test_values_that_do_not_fit_are_ignored(self):
+        for key, value in (("clock", "yes"), ("size", "abc"), ("ghost", 1)):
+            self.b.setPropertyValue(key, value)
+        self.assertEqual(self.b.selectedId, "")
+        pump(400)
+        self.assertEqual(self.services["DP-1"].previews, [])
+
+
 class BackendTest(Fixture, unittest.TestCase):
     # --- preview / selection ----------------------------------------------
     def test_rapid_clicking_is_debounced(self):
@@ -134,7 +197,7 @@ class BackendTest(Fixture, unittest.TestCase):
 
     def test_apply_right_after_click(self):
         calls = []
-        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: calls.append(wallpaper_id) or True
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None, property_texts=None: calls.append(wallpaper_id) or True
         self.b.select("22")
         self.b.apply()   # within the 300 ms debounce
         self.wait_until_idle()
@@ -142,7 +205,7 @@ class BackendTest(Fixture, unittest.TestCase):
 
     # --- background check ------------------------------------------------
     def test_cancel_blocked_during_check(self):
-        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: time.sleep(0.4) or True
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None, property_texts=None: time.sleep(0.4) or True
         closed = []
         self.b.closeRequested.connect(lambda: closed.append(1))
         self.b.select("22"); pump(400)
@@ -156,14 +219,14 @@ class BackendTest(Fixture, unittest.TestCase):
 
     def test_shutdown_waits_for_check(self):
         finished = []
-        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: (time.sleep(0.4), finished.append(1), True)[2]
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None, property_texts=None: (time.sleep(0.4), finished.append(1), True)[2]
         self.b.select("22"); pump(400)
         self.b.apply()
         self.b.shutdown()
         self.assertEqual(finished, [1])
 
     def test_monitor_switch_blocked_during_check(self):
-        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: time.sleep(0.3) or True
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None, property_texts=None: time.sleep(0.3) or True
         self.b.select("22"); pump(400)
         self.b.apply()
         self.b.monitor = "DP-2"
@@ -171,7 +234,7 @@ class BackendTest(Fixture, unittest.TestCase):
         self.wait_until_idle()
 
     def test_error_in_background_does_not_hang(self):
-        def broken(wallpaper_id=None, flags=None):
+        def broken(wallpaper_id=None, flags=None, property_texts=None):
             raise RuntimeError("x")
         self.services["DP-1"].apply = broken
         messages = []
@@ -193,7 +256,7 @@ class BackendTest(Fixture, unittest.TestCase):
 
     def test_options_build_flags(self):
         calls = []
-        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None: calls.append(flags) or True
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None, property_texts=None: calls.append(flags) or True
         self.b.applyOptions({"fps": 60})
         self.wait_until_idle()
         self.assertEqual(calls, ["--silent --scaling=fill --fps=60"])
@@ -466,6 +529,81 @@ class QmlTest(Fixture, unittest.TestCase):
         pump(100)
         self.assertIn("Einstellungen", texts())
         self.assertNotIn("Settings", texts())
+
+
+class PropertiesPanelTest(Fixture, unittest.TestCase):
+    """The settings panel in the real Main.qml, with one setting of every kind."""
+    PROJECT = {"title": "Alpha", "type": "scene", "general": {"properties": {
+        "look": {"order": 0, "text": "<b>Look</b>", "type": "group"},
+        "about": {"order": 1, "text": "Pick what you like", "type": "text"},
+        "clock": {"order": 2, "text": "Clock", "type": "bool", "value": True},
+        "size": {"order": 3, "text": "Size", "type": "slider", "min": 0, "max": 2, "value": 1,
+                 "condition": "clock.value"},
+        "tint": {"order": 4, "text": "Tint", "type": "color", "value": "1 0.5 0"},
+        "mode": {"order": 5, "text": "Mode", "type": "combo", "value": "b",
+                 "options": [{"label": "A", "value": "a"}, {"label": "B", "value": "b"}]},
+        "name": {"order": 6, "text": "Name", "type": "textinput", "value": "Marin"},
+    }}}
+    load = QmlTest.load
+
+    def setUp(self):
+        super().setUp()
+        (self.ws / "11/project.json").write_text(json.dumps(self.PROJECT))
+        self.b.reload()
+        engine, self.warnings = self.load()
+        self.window = engine.rootObjects()[0]
+        self.window.setProperty("customizing", True)
+        pump(200)
+
+    def find(self, prefix, **props):
+        # Walk the visual tree: Repeater rows are not QObject children, findChildren misses them
+        from PyQt6.QtQuick import QQuickItem
+        found, todo = [], [self.window.findChild(QQuickItem, "content")]
+        while todo:
+            item = todo.pop()
+            todo += item.childItems()
+            if item.metaObject().className().startswith(prefix) and all(item.property(k) == v for k, v in props.items()):
+                found.append(item)
+        return found
+
+    def press(self, item, key):
+        from PyQt6.QtTest import QTest
+        item.forceActiveFocus()
+        pump(50)
+        QTest.keyClick(self.window, key)
+        pump(100)
+
+    def value(self, key):
+        return self.b.propertyState[key]["value"]
+
+    def test_every_kind_of_setting_shows_without_warnings(self):
+        panel = self.find("PropertiesPanel")[0]
+        self.assertTrue(panel.isVisible())
+        self.assertEqual(self.warnings, [])
+        texts = {o.property("text") for o in self.find("QQuickText") if o.isVisible()}
+        self.assertTrue({"Look", "Pick what you like", "Clock", "Size", "Tint", "Mode", "Name"} <= texts, texts)
+        self.assertEqual({c.property("label"): c.property("checked") for c in self.find("Clickable")
+                          if c.property("label").startswith("Mode: ")}, {"Mode: A": False, "Mode: B": True})
+        self.assertEqual(self.find("QQuickTextInput", text="Marin")[0].property("maximumLength"), 1000)
+        swatch = self.find("Clickable", label="Tint: #ff8000")[0].parentItem()
+        self.assertEqual(swatch.property("color").name(), "#ff8000")
+        self.assertTrue(self.find("ValueSlider", label="Size")[0].property("activeFocusOnTab"))
+
+    def test_keyboard_changes_values_and_esc_closes(self):
+        from PyQt6.QtCore import Qt
+        self.press(self.find("ValueSlider", label="Size")[0], Qt.Key.Key_Right)
+        self.assertAlmostEqual(self.value("size"), 1.02)
+        self.press(self.find("Clickable", label="Mode: A")[0], Qt.Key.Key_Return)
+        self.assertEqual(self.value("mode"), "a")
+        self.press(self.find("Clickable", label="Clock")[0], Qt.Key.Key_Space)
+        self.assertIs(self.value("clock"), False)
+        self.assertFalse(self.find("ValueSlider", label="Size")[0].isVisible())   # its condition hides it
+        self.press(self.find("Clickable", label="Reset to defaults")[0], Qt.Key.Key_Return)
+        self.assertEqual((self.value("clock"), self.value("size")), (True, 1))
+        self.press(self.find("Clickable", label="Clock")[0], Qt.Key.Key_Escape)
+        self.assertFalse(self.window.property("customizing"))
+        self.assertTrue(self.find("Clickable", label="Customize")[0].hasActiveFocus())
+        self.assertEqual(self.warnings, [])
 
 
 if __name__ == "__main__":

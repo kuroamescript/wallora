@@ -33,6 +33,7 @@ The wallpapers themselves are rendered by [wallora-renderer](https://github.com/
 - **Web wallpapers** play with wallora-renderer 0.2 or newer
 - **Workshop presets** (saved settings for another wallpaper) play with wallora-renderer 0.3 or newer
 - **Problem detection**: wallpapers for which the renderer reports errors get a warning sign, and **Report problem** opens a prefilled bug report
+- **Wallpaper settings**: scene wallpapers that bring their own options (colors, switches, sliders, choices, text) can be adjusted with **Customize**, with a live preview
 - Delete wallpapers together with their Workshop subscription
 - English and German interface
 - Applied wallpapers start again automatically after login
@@ -56,10 +57,10 @@ On Arch Linux and Arch-based distributions:
 
 ```bash
 sudo pacman -S --needed python-pyqt6 qt6-declarative qt6-svg ffmpeg
-curl -LO https://github.com/kuroamescript/wallora-renderer/releases/download/v0.4.0/wallora-renderer-0.4.0-1-x86_64.pkg.tar.zst
-curl -L -o wallora-renderer.SHA256SUMS https://github.com/kuroamescript/wallora-renderer/releases/download/v0.4.0/SHA256SUMS
+curl -LO https://github.com/kuroamescript/wallora-renderer/releases/download/v0.5.1/wallora-renderer-0.5.1-1-x86_64.pkg.tar.zst
+curl -L -o wallora-renderer.SHA256SUMS https://github.com/kuroamescript/wallora-renderer/releases/download/v0.5.1/SHA256SUMS
 sha256sum -c wallora-renderer.SHA256SUMS
-sudo pacman -U wallora-renderer-0.4.0-1-x86_64.pkg.tar.zst
+sudo pacman -U wallora-renderer-0.5.1-1-x86_64.pkg.tar.zst
 ```
 
 On other distributions, install the same components with your package manager and build wallora-renderer from source as described in [its README](https://github.com/kuroamescript/wallora-renderer#readme), or install the official linux-wallpaperengine. If your distribution ships a Qt older than 6.9, install PyQt6 with `python3 -m pip install --user "PyQt6>=6.9"` instead.
@@ -87,6 +88,8 @@ cd wallora-0.4.1
 3. Click a wallpaper – it plays on that screen right away.
 4. Press **Apply** to keep it or **Cancel** to go back to the previous one.
 
+Many scene wallpapers bring their own settings, such as colors, a clock or rain. Click **Customize** under the title to change them: every change plays on your desktop right away, **Apply** keeps it for this wallpaper and **Cancel** undoes it.
+
 Use **Get more wallpapers** to open the Steam Workshop. Wallpapers you subscribe to there show up in Wallora automatically.
 Sound, frame rate, scaling and the interface language are in **Settings**.
 
@@ -97,6 +100,7 @@ Wallora stores your choice per screen in `~/.config/wallora/wallpapers.conf`. A 
 - Some scenes still look different from Wallpaper Engine on Windows or stay black. Wallora marks wallpapers for which the renderer reports errors – please use **Report problem**, so they can be fixed.
 - With the official linux-wallpaperengine, animated characters ("puppet" models) look distorted; wallora-renderer animates them. Physics of characters (cloth, hair) isn't simulated yet.
 - Images that a web preset brings along may not show: for security, web pages can't load files from disk.
+- **Customize** works for scene wallpapers only: the renderer can't pass settings to web wallpapers yet. Settings that pick an image, a file or a keyboard shortcut aren't offered.
 - Deleting a wallpaper needs one click in Steam, because subscriptions can't be removed without your Steam login.
 - Web wallpapers and presets are only listed with wallora-renderer (web from 0.2, presets from 0.3); the official linux-wallpaperengine currently crashes with web wallpapers ([#628](https://github.com/Almamu/linux-wallpaperengine/issues/628)) and stops at presets ([#600](https://github.com/Almamu/linux-wallpaperengine/issues/600)).
 - The window needs at least 1200 × 675 pixels. Below 1672 × 941 the interface is scaled down, so text gets smaller on small screens.

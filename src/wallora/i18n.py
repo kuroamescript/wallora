@@ -52,6 +52,13 @@ DE = {
     "Delete": "Löschen",
     "Click a wallpaper – it plays on your desktop right away": "Klicke ein Wallpaper an – es läuft sofort auf deinem Desktop",
     "This wallpaper doesn't run on Linux.": "Dieses Wallpaper läuft unter Linux nicht.",
+    # Wallpaper settings
+    "Customize": "Anpassen",
+    "Changes play on your desktop right away. Apply keeps them, Cancel undoes them.":
+        "Änderungen laufen sofort auf deinem Desktop. Übernehmen behält sie, Abbrechen macht sie rückgängig.",
+    "Reset to defaults": "Auf Standard zurücksetzen",
+    "This wallpaper has no settings Wallora can change.": "Dieses Wallpaper hat keine Einstellungen, die Wallora ändern kann.",
+    "Color for “%1”": "Farbe für „%1“",
     # Live preview / apply
     "“%1” is now playing on %2": "„%1“ läuft gerade auf %2",
     "Apply keeps it  ·  Cancel restores “%1”": "Übernehmen behält es  ·  Abbrechen stellt „%1“ wieder her",

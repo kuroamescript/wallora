@@ -18,6 +18,7 @@ ApplicationWindow {
     property var deleteCandidate: null   // item whose delete confirmation is open
     property string search: ""
     property bool grid: true   // tile grid by default; the list is one click away
+    property bool customizing: false   // wallpaper settings panel open on the right
     // The layout is designed for this size; smaller windows scale the whole UI down instead of cutting it off.
     readonly property int designWidth: 1672
     readonly property int designHeight: 941
@@ -36,6 +37,9 @@ ApplicationWindow {
     readonly property var monitorInfo: app.monitors.find(m => m.name === app.monitor) || ({ label: app.monitor })
     readonly property var liveItem: app.previewActive ? find(app.selectedId) : null
     readonly property var previousItem: find(app.currentId)
+    readonly property bool showProperties: customizing && detailItem !== null
+    // Width left for detail and grid when the settings panel takes the right column
+    readonly property int mainWidth: content.width - sidebarWidth - 2 * pad - (showProperties ? 480 + pad : 0)
 
     onClosing: close => { close.accepted = !app.busy; app.cancel() }
     Connections {
@@ -237,12 +241,28 @@ ApplicationWindow {
                     id: detailPanel
                     x: window.pad
                     y: 104
-                    width: parent.width - 2 * window.pad
+                    width: window.mainWidth
                     height: implicitHeight
                     item: window.detailItem
                     live: app.previewActive && window.detailItem !== null && window.detailItem.id === app.selectedId
                     monitorLabel: window.monitorInfo.label
+                    customizing: window.showProperties
                     onDeleteClicked: window.deleteCandidate = window.detailItem
+                    onCustomizeClicked: window.customizing = !window.showProperties
+                }
+
+                // Settings the selected wallpaper brings along, tried out live
+                PropertiesPanel {
+                    id: propertiesPanel
+                    visible: window.showProperties
+                    anchors.top: parent.top
+                    anchors.topMargin: detailPanel.y
+                    anchors.right: parent.right
+                    anchors.rightMargin: window.pad
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 100
+                    width: 480
+                    onCloseRequested: { window.customizing = false; detailPanel.focusCustomize() }
                 }
 
                 // Tile grid (or list) of all wallpapers
@@ -250,7 +270,7 @@ ApplicationWindow {
                     id: wallpaperList
                     x: window.pad
                     y: detailPanel.y + detailPanel.height + 36
-                    width: parent.width - 2 * window.pad
+                    width: window.mainWidth
                     height: parent.height - y - 100
                     items: window.filteredItems
                     emptyText: window.favoritesOnly && window.search === "" ? app.t["No favorites yet – click ♡ on a wallpaper"]
@@ -281,7 +301,7 @@ ApplicationWindow {
                 Rectangle {
                     visible: app.pendingDeletes.length > 0
                     x: window.pad
-                    width: parent.width - 2 * window.pad
+                    width: window.mainWidth
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 100
                     height: 64

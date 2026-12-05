@@ -21,6 +21,16 @@ flags=$(printf '%s' "${flags:---silent --scaling=fill}" | sed -E 's/(--(volume|s
 
 set --
 [ -n "$assets" ] && set -- "--assets-dir=$assets"
+# Property values changed in Wallora: one --set-property=key=value per line, values may contain spaces
+props="${conf%/*}/properties/$wallpaper.args"
+case $wallpaper in
+    *[!0-9]*) ;;   # Workshop IDs only
+    *) if [ -f "$props" ]; then
+           while IFS= read -r arg || [ -n "$arg" ]; do
+               case $arg in --set-property=*) set -- "$@" "$arg" ;; esac
+           done < "$props"
+       fi ;;
+esac
 set -f   # $flags is split into words on purpose; never expand globs from it
 # Per-output flags (e.g. --scaling) must follow --screen-root/--bg to apply to this monitor.
 # shellcheck disable=SC2086

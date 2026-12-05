@@ -7,7 +7,10 @@ Item {
     property var item: null
     property bool live: false
     property string monitorLabel
+    property bool customizing: false   // the settings panel is open
     signal deleteClicked()
+    signal customizeClicked()
+    function focusCustomize() { customizeMouse.forceActiveFocus() }
 
     implicitHeight: column.height
 
@@ -116,6 +119,23 @@ Item {
                     checked: parent.favorite
                     anchors.fill: parent
                     onClicked: app.toggleFavorite(root.item.id)
+                }
+            }
+            // Only wallpapers that bring settings get it; while the panel is open it stays, to close it again
+            Text {
+                visible: root.customizing || (root.item !== null && root.item.customizable)
+                text: app.t["Customize"]
+                color: root.customizing || customizeMouse.containsMouse ? Theme.text : Theme.textSoft
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+                font.underline: root.customizing || customizeMouse.containsMouse
+                Clickable {
+                    id: customizeMouse
+                    label: app.t["Customize"]
+                    checkable: true
+                    checked: root.customizing
+                    anchors.fill: parent
+                    onClicked: root.customizeClicked()
                 }
             }
             Text {
