@@ -403,6 +403,21 @@ def lanterns(p, image, rng):
     reflect(image, horizon, "#120a26", 0.8)
 
 
+# Settings the first demo wallpaper brings along, as a Workshop project.json describes them
+DEMO_PROPERTIES = {
+    "sky": {"order": 0, "text": "Sky", "type": "group"},
+    "stars": {"order": 1, "text": "Show stars", "type": "bool", "value": True},
+    "speed": {"order": 2, "text": "Aurora speed", "type": "slider", "min": 0, "max": 2, "value": 1,
+              "fraction": True, "precision": 1},
+    "glow": {"order": 3, "text": "Aurora color", "type": "color", "value": "0.17 1 0.66"},
+    "clockgroup": {"order": 4, "text": "Clock", "type": "group"},
+    "clock": {"order": 5, "text": "Show clock", "type": "bool", "value": True},
+    "format": {"order": 6, "text": "Time format", "type": "combo", "value": "24", "condition": "clock.value",
+               "options": [{"label": "24-hour", "value": "24"}, {"label": "12-hour", "value": "12"}]},
+    "greeting": {"order": 7, "text": "Greeting", "type": "textinput", "value": "Good evening",
+                 "condition": "clock.value"},
+}
+
 DEMO = [  # (title, painter, type, new)
     ("Aurora Peaks", aurora, "scene", True),
     ("Neon Horizon", synthwave, "scene", False),
@@ -445,17 +460,20 @@ class FakeService:
     def __init__(self, monitor):
         self.preview_active = False
 
-    def preview(self, wallpaper_id):
+    def preview(self, wallpaper_id, draft=None):
         self.preview_active = True
         return True
 
     def preview_running(self):
         return True
 
+    def renderer_output(self):
+        return ""
+
     def cancel(self):
         self.preview_active = False
 
-    def apply(self, wallpaper_id=None, flags=None):
+    def apply(self, wallpaper_id=None, flags=None, property_texts=None):
         return True
 
 
@@ -470,7 +488,10 @@ def main():
         folder = workshop / str(3000000000 + i)
         folder.mkdir(parents=True)
         draw_preview(folder / "preview.png", painter_function, i)
-        (folder / "project.json").write_text(json.dumps({"title": title, "type": kind, "preview": "preview.png"}))
+        project = {"title": title, "type": kind, "preview": "preview.png"}
+        if i == 0:
+            project["general"] = {"properties": DEMO_PROPERTIES}
+        (folder / "project.json").write_text(json.dumps(project))
         if kind == "scene":
             write_demo_pkg(folder / "scene.pkg", size_mb=24 + 13 * i)
         ids.append(folder.name)
@@ -504,6 +525,11 @@ def main():
     window.setProperty("tab", 1)
     pump(800)
     window.grabWindow().save(str(out / "settings.png"))
+    window.setProperty("tab", 0)
+    window.setProperty("customizing", True)
+    backend.setPropertyValue("speed", 1.4)
+    pump(1500)
+    window.grabWindow().save(str(out / "customize.png"))
     print(f"screenshots written to {out}")
     qt_app.quit()
 
