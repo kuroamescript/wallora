@@ -61,7 +61,9 @@ class OptionsTest(unittest.TestCase):
         self.assertEqual(flags_to_options("--volume 40 --scaling fit --fps 60"),
                          flags_to_options("--volume=40 --scaling=fit --fps=60"))
         self.assertEqual(normalize_flags("--silent --scaling fill --fps 60"), "--silent --scaling=fill --fps=60")
-        self.assertEqual(normalize_flags("--volume=40 --no-fullscreen-pause"), "--volume=40 --no-fullscreen-pause")
+        self.assertEqual(normalize_flags("--volume=40 --no-fullscreen-pause"),
+                         "--volume=40 --no-fullscreen-pause --noautomute")   # sound on: see normalize_flags
+        self.assertEqual(normalize_flags("--volume 40 --noautomute"), "--volume=40 --noautomute")
         self.assertEqual(flags_to_options(None), DEFAULT_OPTIONS)
 
 

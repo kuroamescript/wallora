@@ -87,6 +87,10 @@ def normalize_flags(flags):
             result[-1] += "=" + word
         else:
             result.append(word)
+    # The renderer's automute counts every open audio stream of another app as playing, even a silent one (a
+    # desktop pet, a browser): with sound on the wallpaper would never be heard. Added here, so older configs get it too.
+    if any(word.startswith("--volume") for word in result) and "--noautomute" not in result:
+        result.append("--noautomute")
     return " ".join(result)
 
 

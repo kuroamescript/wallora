@@ -166,7 +166,7 @@ class ServiceTest(unittest.TestCase):
         # per-output flags must follow --bg, otherwise linux-wallpaperengine ignores e.g. --scaling
         # --option=value: Chromium's helper processes of web wallpapers scramble space separated values
         self.assertEqual(self.commands[0], ["linux-wallpaperengine", "--screen-root=DP-2",
-                                            f"--bg={self.workshop / '5'}", "--volume=40", "--fps=60"])
+                                            f"--bg={self.workshop / '5'}", "--volume=40", "--fps=60", "--noautomute"])
 
     def test_property_values_are_passed_to_the_renderer(self):
         saved = self.config.parent / "properties/5.args"
@@ -236,7 +236,7 @@ class RunnerScriptTest(unittest.TestCase):
     """packaging/wallora-wallpaper, which the systemd unit runs for every screen."""
     RUNNER = Path(__file__).resolve().parent.parent / "packaging/wallora-wallpaper"
 
-    def run_runner(self, wallpaper, saved):
+    def run_runner(self, wallpaper, saved, opts="--silent --scaling=fill"):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             renderer = d / "bin/wallora-renderer"   # prints its arguments, one per line
@@ -245,7 +245,7 @@ class RunnerScriptTest(unittest.TestCase):
             renderer.chmod(0o755)
             conf = d / "config/wallora/wallpapers.conf"
             (conf.parent / "properties").mkdir(parents=True)
-            conf.write_text(f"steam.workshop=/w\nDP-1={wallpaper}\nDP-1.opts=--silent --scaling=fill\n")
+            conf.write_text(f"steam.workshop=/w\nDP-1={wallpaper}\nDP-1.opts={opts}\n")
             (conf.parent / f"properties/{wallpaper}.args").write_text(saved)
             env = dict(os.environ, XDG_CONFIG_HOME=str(d / "config"), PATH=f"{renderer.parent}:/usr/bin:/bin")
             return subprocess.run(["sh", str(self.RUNNER), "DP-1"], env=env, capture_output=True, text=True,
@@ -257,6 +257,13 @@ class RunnerScriptTest(unittest.TestCase):
         self.assertEqual(self.run_runner("123", saved),
                          ["--set-property=birds=1.00000 0.50000 0.00000", "--set-property=name=a *",
                           "--screen-root=DP-1", "--bg=/w/123", "--silent", "--scaling=fill"])
+
+    def test_sound_on_never_mutes_itself(self):
+        # The renderer's automute counts every open audio stream of another app (even a silent one) as playing:
+        # with a desktop pet or a browser open the wallpaper never made a sound
+        self.assertEqual(self.run_runner("123", "", "--volume=40 --scaling=fill")[-3:],
+                         ["--volume=40", "--scaling=fill", "--noautomute"])
+        self.assertNotIn("--noautomute", self.run_runner("123", ""))   # silent anyway
 
     def test_only_workshop_ids_read_property_files(self):
         self.assertEqual(self.run_runner("abc", "--set-property=x=1\n"),

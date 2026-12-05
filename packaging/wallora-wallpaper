@@ -18,6 +18,11 @@ flags=$(value "$monitor\.opts")
 # --option=value throughout: Chromium's helper processes (web wallpapers) scramble space separated values.
 # Older configs store "--scaling fill"; join those values too.
 flags=$(printf '%s' "${flags:---silent --scaling=fill}" | sed -E 's/(--(volume|scaling|fps)) ([^ -][^ ]*)/\1=\3/g')
+# Sound on: the renderer's automute counts any open audio stream of another app (even a silent one) as playing
+case " $flags " in
+    *" --noautomute "*) ;;
+    *" --volume="*) flags="$flags --noautomute" ;;
+esac
 
 set --
 [ -n "$assets" ] && set -- "--assets-dir=$assets"
