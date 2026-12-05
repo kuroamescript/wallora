@@ -529,6 +529,30 @@ class QmlTest(Fixture, unittest.TestCase):
         pump(50)
         self.assertTrue(window.property("favoritesOnly"))
 
+    def test_sound_switch_and_apply_on_the_settings_page(self):
+        # The user's path: Settings, switch the sound on, Apply -> the renderer flags lose --silent
+        from PyQt6.QtQuick import QQuickItem
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtCore import Qt
+        flags = []
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags_=None, property_texts=None, **kw: flags.append(kw.get("flags", flags_)) or True
+        engine, _ = self.load()
+        window = engine.rootObjects()[0]
+        window.setProperty("tab", 1)
+        pump(100)
+        def press(label):
+            control = next(o for o in window.findChildren(QQuickItem)
+                           if o.metaObject().className().startswith("Clickable") and o.property("label") == label
+                           and o.isVisible())
+            control.forceActiveFocus()
+            QTest.keyClick(window, Qt.Key.Key_Return)
+            pump(50)
+        press("Sound")
+        press("Apply")
+        self.wait_until_idle()
+        self.assertEqual(len(flags), 1)
+        self.assertNotIn("--silent", flags[0])
+
     def test_language_switches_live(self):
         from PyQt6.QtQuick import QQuickItem
         engine, _ = self.load()
