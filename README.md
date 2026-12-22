@@ -19,7 +19,7 @@ Wallora is a desktop app for people who own [Wallpaper Engine](https://store.ste
 It lists the wallpapers you subscribed to in the Steam Workshop, plays each one on your desktop as soon as you click it, and keeps it when you press **Apply**.
 The wallpapers themselves are rendered by [wallora-renderer](https://github.com/kuroamescript/wallora-renderer), a version of [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine) with fixes that aren't in the official one yet (animated characters, more Workshop shaders). Wallora also works with the official linux-wallpaperengine.
 
-**Current version: 0.5.0** (development release) · [Download](https://github.com/kuroamescript/wallora/releases) · [Changelog](CHANGELOG.md)
+**Current version: 0.6.0** (development release) · [Download](https://github.com/kuroamescript/wallora/releases) · [Changelog](CHANGELOG.md)
 
 ## Features
 
@@ -58,10 +58,10 @@ On Arch Linux and Arch-based distributions:
 
 ```bash
 sudo pacman -S --needed python-pyqt6 qt6-declarative qt6-svg ffmpeg
-curl -LO https://github.com/kuroamescript/wallora-renderer/releases/download/v0.6.0/wallora-renderer-0.6.0-1-x86_64.pkg.tar.zst
-curl -L -o wallora-renderer.SHA256SUMS https://github.com/kuroamescript/wallora-renderer/releases/download/v0.6.0/SHA256SUMS
+curl -LO https://github.com/kuroamescript/wallora-renderer/releases/download/v0.6.1/wallora-renderer-0.6.1-1-x86_64.pkg.tar.zst
+curl -L -o wallora-renderer.SHA256SUMS https://github.com/kuroamescript/wallora-renderer/releases/download/v0.6.1/SHA256SUMS
 sha256sum -c wallora-renderer.SHA256SUMS
-sudo pacman -U wallora-renderer-0.6.0-1-x86_64.pkg.tar.zst
+sudo pacman -U wallora-renderer-0.6.1-1-x86_64.pkg.tar.zst
 ```
 
 On other distributions, install the same components with your package manager and build wallora-renderer from source as described in [its README](https://github.com/kuroamescript/wallora-renderer#readme), or install the official linux-wallpaperengine. If your distribution ships a Qt older than 6.9, install PyQt6 with `python3 -m pip install --user "PyQt6>=6.9"` instead.
@@ -71,11 +71,11 @@ On other distributions, install the same components with your package manager an
 Download the latest release, check it and run the installer. It installs into `~/.local` and needs no root rights.
 
 ```bash
-curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.5.0/wallora-0.5.0.tar.gz
-curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.5.0/SHA256SUMS
+curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.6.0/wallora-0.6.0.tar.gz
+curl -LO https://github.com/kuroamescript/wallora/releases/download/v0.6.0/SHA256SUMS
 sha256sum -c SHA256SUMS
-tar xzf wallora-0.5.0.tar.gz
-cd wallora-0.5.0
+tar xzf wallora-0.6.0.tar.gz
+cd wallora-0.6.0
 ./install.sh
 ```
 

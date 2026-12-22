@@ -6,6 +6,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
 ### Added
 
 - **Keep desktop icons visible (KDE Plasma):** a new switch in Settings keeps the wallpaper below your desktop icons, also after a restart. It also makes **Pause for fullscreen apps** work, which had no effect on KDE Plasma (Wayland) before. The switch is off by default because it changes Plasma's own settings: a transparent wallpaper type and a small KWin script, both called “Wallora”. Switching it off or uninstalling Wallora restores your previous wallpaper.
@@ -143,7 +145,8 @@ First public development release.
 - The window needs at least 1400 × 820 pixels, which is too large for small laptop screens.
 - So far only tested on KDE Plasma 6 (Wayland).
 
-[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/kuroamescript/wallora/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/kuroamescript/wallora/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kuroamescript/wallora/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/kuroamescript/wallora/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/kuroamescript/wallora/compare/v0.3.0...v0.4.0
