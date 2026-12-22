@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from wallora import service
+from wallora.config import normalize_flags
 from wallora.service import WallpaperService
 
 
@@ -166,7 +167,8 @@ class ServiceTest(unittest.TestCase):
         # per-output flags must follow --bg, otherwise linux-wallpaperengine ignores e.g. --scaling
         # --option=value: Chromium's helper processes of web wallpapers scramble space separated values
         self.assertEqual(self.commands[0], ["linux-wallpaperengine", "--screen-root=DP-2",
-                                            f"--bg={self.workshop / '5'}", "--volume=40", "--fps=60", "--noautomute"])
+                                            f"--bg={self.workshop / '5'}", "--volume=40", "--fps=60", "--noautomute",
+                                            "--disable-mouse"])
 
     def test_property_values_are_passed_to_the_renderer(self):
         saved = self.config.parent / "properties/5.args"
@@ -195,7 +197,7 @@ class ServiceTest(unittest.TestCase):
 
     def test_default_flags(self):
         self.service.preview("5")
-        self.assertEqual(self.commands[0][-2:], ["--silent", "--scaling=fill"])
+        self.assertEqual(self.commands[0][-3:], ["--silent", "--scaling=fill", "--disable-mouse"])
 
     def test_assets_dir_passed_when_present(self):
         assets = Path(self.tmp.name) / "steamapps/common/wallpaper_engine/assets"
@@ -256,18 +258,29 @@ class RunnerScriptTest(unittest.TestCase):
         saved = "--set-property=birds=1.00000 0.50000 0.00000\n--assets-dir=/elsewhere\n--set-property=name=a *"
         self.assertEqual(self.run_runner("123", saved),
                          ["--set-property=birds=1.00000 0.50000 0.00000", "--set-property=name=a *",
-                          "--screen-root=DP-1", "--bg=/w/123", "--silent", "--scaling=fill"])
+                          "--screen-root=DP-1", "--bg=/w/123", "--silent", "--scaling=fill", "--disable-mouse"])
 
     def test_sound_on_never_mutes_itself(self):
         # The renderer's automute counts every open audio stream of another app (even a silent one) as playing:
         # with a desktop pet or a browser open the wallpaper never made a sound
-        self.assertEqual(self.run_runner("123", "", "--volume=40 --scaling=fill")[-3:],
-                         ["--volume=40", "--scaling=fill", "--noautomute"])
+        self.assertEqual(self.run_runner("123", "", "--volume=40 --scaling=fill")[-4:],
+                         ["--volume=40", "--scaling=fill", "--noautomute", "--disable-mouse"])
         self.assertNotIn("--noautomute", self.run_runner("123", ""))   # silent anyway
 
     def test_only_workshop_ids_read_property_files(self):
         self.assertEqual(self.run_runner("abc", "--set-property=x=1\n"),
-                         ["--screen-root=DP-1", "--bg=/w/abc", "--silent", "--scaling=fill"])
+                         ["--screen-root=DP-1", "--bg=/w/abc", "--silent", "--scaling=fill", "--disable-mouse"])
+
+    def test_same_flags_as_the_preview(self):
+        # The desktop's right-click menu only opens if the wallpaper leaves the mouse alone, also with older configs
+        for opts in ("--silent --scaling fill", "--volume 15 --disable-mouse", "--silent --layer background --fps 60"):
+            flags = self.run_runner("123", "", opts)[2:]
+            self.assertEqual(flags, normalize_flags(opts).split())
+            self.assertEqual(flags.count("--disable-mouse"), 1, opts)
+
+    def test_unit_restarts_after_a_clean_exit(self):
+        # The renderer exits with 0 when the compositor goes away (KWin crash)
+        self.assertIn("\nRestart=always\n", self.RUNNER.with_name("wallora-wallpaper@.service").read_text())
 
 
 if __name__ == "__main__":

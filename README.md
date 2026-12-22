@@ -34,6 +34,7 @@ The wallpapers themselves are rendered by [wallora-renderer](https://github.com/
 - **Workshop presets** (saved settings for another wallpaper) play with wallora-renderer 0.3 or newer
 - **Problem detection**: wallpapers for which the renderer reports errors get a warning sign, and **Report problem** opens a prefilled bug report
 - **Wallpaper settings**: scene wallpapers that bring their own options (colors, switches, sliders, choices, text) can be adjusted with **Customize**, with a live preview (music pickers play with wallora-renderer 0.6 or newer)
+- **KDE Plasma:** a switch keeps your desktop icons visible above the wallpaper and makes the fullscreen pause work
 - Delete wallpapers together with their Workshop subscription
 - English and German interface
 - Applied wallpapers start again automatically after login
@@ -79,7 +80,7 @@ cd wallora-0.5.0
 ```
 
 - **Update:** run `./install.sh` from the newer release. Your settings are kept.
-- **Uninstall:** `./install.sh --uninstall`
+- **Uninstall:** `./install.sh --uninstall` (also gives KDE Plasma its own wallpaper back)
 
 ## Usage
 
@@ -93,6 +94,8 @@ Many scene wallpapers bring their own settings, such as colors, a clock or rain.
 Use **Get more wallpapers** to open the Steam Workshop. Wallpapers you subscribe to there show up in Wallora automatically.
 Sound, frame rate, scaling and the interface language are in **Settings**.
 
+**On KDE Plasma (Wayland)**, the wallpaper covers your desktop icons at first. Switch on **Keep desktop icons visible** in **Settings** to bring them back; it also makes **Pause for fullscreen apps** work. The switch is off by default because it changes Plasma's own settings: it sets the wallpaper type of all your desktops to a transparent one called “Wallora”, enables a small KWin script and restarts the Plasma panel once. Switching it off restores your previous wallpaper.
+
 Wallora stores your choice per screen in `~/.config/wallora/wallpapers.conf`. A systemd user service (`wallora-wallpaper@<screen>.service`) runs the renderer for every screen, so wallpapers keep running after you close Wallora.
 
 ## Known limitations
@@ -103,6 +106,8 @@ Wallora stores your choice per screen in `~/.config/wallora/wallpapers.conf`. A 
 - **Customize** works for scene wallpapers only: the renderer can't pass settings to web wallpapers yet. Settings that pick an image, a file or a keyboard shortcut aren't offered.
 - Deleting a wallpaper needs one click in Steam, because subscriptions can't be removed without your Steam login.
 - Web wallpapers and presets are only listed with wallora-renderer (web from 0.2, presets from 0.3); the official linux-wallpaperengine currently crashes with web wallpapers ([#628](https://github.com/Almamu/linux-wallpaperengine/issues/628)) and stops at presets ([#600](https://github.com/Almamu/linux-wallpaperengine/issues/600)).
+- Wallpapers don't react to the mouse. Otherwise they would take every click, and the desktop's right-click menu wouldn't open.
+- On KDE Plasma, **Pause for fullscreen apps** only works while **Keep desktop icons visible** is on, because KWin doesn't tell the renderer about fullscreen windows. A desktop you add later (a new screen or activity) is included the next time you start Wallora.
 - The window needs at least 1200 × 675 pixels. Below 1672 × 941 the interface is scaled down, so text gets smaller on small screens.
 
 ## Development

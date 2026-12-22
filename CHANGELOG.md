@@ -6,6 +6,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- **Keep desktop icons visible (KDE Plasma):** a new switch in Settings keeps the wallpaper below your desktop icons, also after a restart. It also makes **Pause for fullscreen apps** work, which had no effect on KDE Plasma (Wayland) before. The switch is off by default because it changes Plasma's own settings: a transparent wallpaper type and a small KWin script, both called “Wallora”. Switching it off or uninstalling Wallora restores your previous wallpaper.
+
+### Changed
+
+- **Wallpapers no longer react to the mouse.** This is what makes the desktop's right-click menu work again (see below). Effects that follow the mouse pointer stay still.
+
+### Fixed
+
+- **Right-click on the desktop did nothing** while a wallpaper was running, because the wallpaper took every click. Clicks now go to the desktop, older saved settings included.
+- **Black desktop after a compositor crash:** when KWin crashed and restarted, the wallpapers stayed off until the next login. They now start again by themselves.
+- **Hand-written renderer options were lost:** options added to `wallpapers.conf` by hand (e.g. `--layer=background`) are kept when you press Apply on the Settings page.
+- **Everything marked as new:** when the Steam library wasn't available for a moment (e.g. a drive that isn't mounted), all wallpapers counted as new afterwards.
+- **Deleting a wallpaper that a running preset needs** is now refused, like deleting a running wallpaper. Before, the preset lost its files.
+
 ## [0.5.0] - 2026-12-05
 
 ### Added

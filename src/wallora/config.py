@@ -65,10 +65,13 @@ def write_text(path, text):
         temporary.unlink(missing_ok=True)
 
 
-VALUE_FLAGS = ("--volume", "--scaling", "--fps")
+VALUE_FLAGS = ("--volume", "--scaling", "--fps", "--layer")
+# What options_to_flags and normalize_flags write themselves; anything else was added to the config by hand
+OWN_FLAGS = ("--silent", "--volume", "--scaling", "--fps", "--no-fullscreen-pause", "--noautomute", "--disable-mouse")
 
 
-def options_to_flags(options):
+def options_to_flags(options, saved=None):
+    """The renderer flags for these options, plus the ones added by hand to the saved flags (e.g. --layer)."""
     # --option=value: the renderer's Chromium helpers (web wallpapers) scramble space separated values
     flags = [f"--volume={options['volume']}"] if options["sound"] else ["--silent"]
     flags.append(f"--scaling={options['scaling']}")
@@ -76,6 +79,7 @@ def options_to_flags(options):
         flags.append(f"--fps={options['fps']}")
     if not options["fullscreen_pause"]:
         flags.append("--no-fullscreen-pause")
+    flags += [word for word in normalize_flags(saved).split() if word.split("=", 1)[0] not in OWN_FLAGS]
     return " ".join(flags)
 
 
@@ -91,6 +95,9 @@ def normalize_flags(flags):
     # desktop pet, a browser): with sound on the wallpaper would never be heard. Added here, so older configs get it too.
     if any(word.startswith("--volume") for word in result) and "--noautomute" not in result:
         result.append("--noautomute")
+    # Without it the wallpaper takes every click on the desktop, and the desktop's right-click menu never opens
+    if "--disable-mouse" not in result:
+        result.append("--disable-mouse")
     return " ".join(result)
 
 
@@ -144,6 +151,6 @@ def update_seen(path, ids, now):
     except (OSError, ValueError):
         previous, first_run = {}, True
     seen = {i: previous.get(i, 0 if first_run else now) for i in ids}
-    if seen != previous:
+    if ids and seen != previous:   # no IDs: the Steam library isn't mounted right now, don't forget them all
         save_json(path, seen)
     return seen

@@ -253,7 +253,8 @@ def entries(workshop_dir, cache_path=CACHE):
             "preview": preview.as_uri() if preview else "",
             "width": meta["width"], "height": meta["height"], "length": meta["length"], "size": meta["size"],
             "is4k": (meta["width"] or 0) >= 3840 or "4k" in title.casefold(),
-            "puppet": meta["puppet"], "preset": host is not None, "customizable": customizable,
+            "puppet": meta["puppet"], "preset": host is not None, "host": host.name if host else "",
+            "customizable": customizable,
             "workshop_url": f"https://steamcommunity.com/sharedfiles/filedetails/?id={folder.name}",
         })
     if new_cache != cache:

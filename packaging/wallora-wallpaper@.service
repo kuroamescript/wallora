@@ -8,7 +8,8 @@ StartLimitBurst=3
 
 [Service]
 ExecStart="@RUNNER@" %i
-Restart=on-failure
+# always: when the compositor crashes, the renderer ends with exit code 0
+Restart=always
 RestartSec=5
 
 [Install]

@@ -5,7 +5,7 @@ from pathlib import Path
 from PyQt6.QtCore import QFileSystemWatcher, QObject, QTimer, QUrl, pyqtProperty, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QDesktopServices, QGuiApplication
 
-from . import __version__, catalog, config, i18n, problems, properties
+from . import __version__, catalog, config, i18n, kde, problems, properties
 from .service import WallpaperService, find_renderer
 
 WORKSHOP_URL = "https://steamcommunity.com/app/431960/workshop/"
@@ -133,6 +133,9 @@ class Backend(QObject):
         self._watcher.directoryChanged.connect(lambda _: self._reload_timer.start())
         self._finished.connect(self._after_background)
         self.reload()
+        self._kde_available = kde.available()
+        if self._kde_available and self.kdeIntegration:   # screens connected since Wallora ran last
+            self._change_plasma(lambda: kde.cover_desktops(self._settings_path))
 
     def _store_steam_paths(self):
         """Tell the systemd runner where the wallpapers and assets live (it can't search Steam libraries)."""
@@ -226,6 +229,27 @@ class Backend(QObject):
         for i, value in enumerate(values, 1):
             text = text.replace(f"%{i}", str(value))
         return text
+
+    # --- KDE Plasma integration ------------------------------------------
+    @pyqtProperty(bool, constant=True)
+    def kdeAvailable(self):
+        return self._kde_available
+
+    @pyqtProperty(bool, notify=configChanged)
+    def kdeIntegration(self):
+        return kde.is_on(self._settings_path)
+
+    @kdeIntegration.setter
+    def kdeIntegration(self, on):
+        if self._busy or on == self.kdeIntegration:
+            return
+        self.cancel()   # a running preview would keep its old place in KWin's stack
+        text = self._config_text()
+        self._change_plasma((lambda: kde.turn_on(self._settings_path, text)) if on
+                            else (lambda: kde.turn_off(self._settings_path)))
+
+    def _change_plasma(self, work):
+        self._in_background(work, self._tr("Plasma's desktop settings could not be changed."))
 
     # --- monitor / selection -------------------------------------------
     @pyqtProperty(str, notify=monitorChanged)
@@ -379,7 +403,9 @@ class Backend(QObject):
         service = self._services[self._monitor]
         if self._busy:
             return
-        flags = config.options_to_flags(dict(self.options, **changes))
+        saved = config.get_value(self._config_text(), f"{self._monitor}.opts")
+        flags = config.options_to_flags(dict(self.options, **changes), saved)
+        pause_changed = self.kdeIntegration and changes.get("fullscreen_pause") != self.options["fullscreen_pause"]
         if service.preview_active:
             # Save for this screen and restart the preview with it (e.g. sound on while customizing).
             # The preview shows a crash itself; Cancel then starts the old wallpaper with these options.
@@ -388,10 +414,19 @@ class Backend(QObject):
             except OSError:
                 self.message.emit(self._tr("The settings could not be saved."))
                 return
+            if pause_changed:
+                kde.update_pause(self._config_text())
             self.configChanged.emit()
             self._start_preview()
             return
-        self._in_background(lambda: service.apply(flags=flags),
+
+        def work():
+            ok = service.apply(flags=flags)
+            if ok and pause_changed:
+                kde.update_pause(self._config_text())
+            return ok
+
+        self._in_background(work,
                             self._tr("The wallpaper crashes with these settings – previous settings restored."))
 
     def shutdown(self):
@@ -475,10 +510,12 @@ class Backend(QObject):
         if self._busy or not wallpaper_id:
             return
         labels = {m["name"]: m["label"] for m in self.monitors}
-        for screen in config.screens_using(self._config_text(), wallpaper_id):   # unplugged screens count too
-            self.message.emit(self._tr("“%1” is running on %2 – choose a different wallpaper there first.",
-                                       self._title(wallpaper_id), labels.get(screen, screen)))
-            return
+        presets = [e["id"] for e in self._items if e["host"] == wallpaper_id]   # they run this wallpaper's files
+        for used in (wallpaper_id, *presets):
+            for screen in config.screens_using(self._config_text(), used):   # unplugged screens count too
+                self.message.emit(self._tr("“%1” is running on %2 – choose a different wallpaper there first.",
+                                           self._title(used), labels.get(screen, screen)))
+                return
         if wallpaper_id == self._selected:
             self._discard_preview()
         if not open_in_steam(ITEM_URL.format(wallpaper_id)):

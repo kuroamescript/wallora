@@ -124,7 +124,8 @@ Rectangle {
         }
         SettingRow {
             title: app.t["Pause for fullscreen apps"]
-            hint: app.t["Saves power while a game or video runs fullscreen"]
+            hint: app.kdeAvailable && !app.kdeIntegration ? app.t["Only works with “Keep desktop icons visible” (below)"]
+                                                         : app.t["Saves power while a game or video runs fullscreen"]
             Toggle { anchors.verticalCenter: parent.verticalCenter; checked: root.fullscreenPause; label: app.t["Pause for fullscreen apps"]
                      onToggled: root.fullscreenPause = !root.fullscreenPause }
         }
@@ -140,6 +141,13 @@ Rectangle {
                 value: app.language
                 onChosen: v => app.language = v
             }
+        }
+        SettingRow {
+            visible: app.kdeAvailable
+            title: app.t["Keep desktop icons visible"]
+            hint: app.t["Changes Plasma's wallpaper, restarts the panel once"]
+            Toggle { anchors.verticalCenter: parent.verticalCenter; checked: app.kdeIntegration; label: app.t["Keep desktop icons visible"]
+                     enabled: !app.busy; opacity: enabled ? 1 : 0.4; onToggled: app.kdeIntegration = !app.kdeIntegration }
         }
     }
 

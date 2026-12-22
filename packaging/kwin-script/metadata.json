@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "kuroamescript" }],
+        "Description": "Keeps Wallora's wallpaper below the desktop icons and pauses it for fullscreen apps. Switch it on in Wallora's settings, not here.",
+        "EnabledByDefault": false,
+        "Id": "wallora",
+        "License": "MIT",
+        "Name": "Wallora",
+        "Website": "https://github.com/kuroamescript/wallora"
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

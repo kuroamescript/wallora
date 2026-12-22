@@ -102,6 +102,64 @@ class Fixture:
                 return
 
 
+class KdeTest(Fixture, unittest.TestCase):
+    """The switch and what it triggers; the changes to Plasma themselves are covered by test_kde.py."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.multiple(backend.kde, available=mock.Mock(return_value=True), cover_desktops=mock.Mock(),
+                                      update_pause=mock.Mock(), turn_on=mock.Mock(side_effect=self.turn_on),
+                                      turn_off=mock.Mock(side_effect=lambda path: path.write_text("{}") > 0))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.b = self.make_backend(language="en")
+
+    @staticmethod
+    def turn_on(path, _config_text):
+        return path.write_text(json.dumps({backend.kde.SETTING: {}})) > 0
+
+    def test_switch(self):
+        self.assertEqual((self.b.kdeAvailable, self.b.kdeIntegration), (True, False))
+        self.b.select("22")
+        self.b._start_preview()
+        self.b.kdeIntegration = True
+        self.assertFalse(self.b.previewActive, "a running preview would stay in the wrong place")
+        self.wait_until_idle()
+        self.assertTrue(self.b.kdeIntegration)
+        self.b.kdeIntegration = False
+        self.wait_until_idle()
+        self.assertFalse(self.b.kdeIntegration)
+
+    def test_failure_is_shown_and_the_switch_stays_off(self):
+        messages = []
+        self.b.message.connect(messages.append)
+        backend.kde.turn_on.side_effect = OSError
+        with mock.patch.object(backend.traceback, "print_exc"):
+            self.b.kdeIntegration = True
+            self.wait_until_idle()
+        self.assertEqual(messages, ["Plasma's desktop settings could not be changed."])
+        self.assertFalse(self.b.kdeIntegration)
+
+    def test_new_screens_are_covered_at_the_next_start_only_while_it_is_on(self):
+        backend.kde.cover_desktops.assert_not_called()
+        self.turn_on(self.settings, "")
+        self.b = self.make_backend(language="en")
+        self.wait_until_idle()
+        backend.kde.cover_desktops.assert_called_once_with(self.settings)
+
+    def test_kwin_learns_about_a_changed_pause_option(self):
+        self.b.applyOptions({"fullscreen_pause": False})
+        self.wait_until_idle()
+        backend.kde.update_pause.assert_not_called()   # integration is off
+        self.turn_on(self.settings, "")
+        self.b.applyOptions({"fps": 60, "fullscreen_pause": self.b.options["fullscreen_pause"]})
+        self.wait_until_idle()
+        backend.kde.update_pause.assert_not_called()
+        self.b.applyOptions({"fullscreen_pause": not self.b.options["fullscreen_pause"]})
+        self.wait_until_idle()
+        backend.kde.update_pause.assert_called_once()
+
+
 class PropertiesTest(Fixture, unittest.TestCase):
     PROJECT = {"title": "Alpha", "type": "scene", "general": {"properties": {
         "clock": {"order": 1, "text": "Clock", "type": "bool", "value": True},
@@ -264,6 +322,14 @@ class BackendTest(Fixture, unittest.TestCase):
         self.wait_until_idle()
         self.assertEqual(calls, ["--silent --scaling=fill --fps=60"])
 
+    def test_options_keep_flags_added_by_hand(self):
+        self.config.write_text("DP-1=11\nDP-1.opts=--silent --scaling=fill --layer=background\n")
+        calls = []
+        self.services["DP-1"].apply = lambda wallpaper_id=None, flags=None, property_texts=None: calls.append(flags) or True
+        self.b.applyOptions({"fps": 60})
+        self.wait_until_idle()
+        self.assertEqual(calls, ["--silent --scaling=fill --fps=60 --layer=background"])
+
     # --- favorites, monitors, new items ------------------------------------
     def test_toggle_favorite_without_list_reset(self):
         resets = []
@@ -388,6 +454,18 @@ class BackendTest(Fixture, unittest.TestCase):
         self.assertEqual(self.b.pendingDeletes, [])
         self.assertEqual(self.opened, [])
         self.assertIn("HDMI-A-1", messages[0])
+
+    def test_delete_blocked_while_a_preset_runs_its_files(self):
+        (self.ws / "34").mkdir()
+        (self.ws / "34/project.json").write_text(json.dumps({"title": "Night", "dependency": "22"}))
+        self.config.write_text("DP-1=34\nDP-2=11\n")
+        b = self.make_backend(language="en", renderer="wallora-renderer")
+        messages = []
+        b.message.connect(messages.append)
+        b.deleteWallpaper("22")
+        self.assertEqual(b.pendingDeletes, [])
+        self.assertEqual(self.opened, [])
+        self.assertIn("“Night” is running on", messages[0])
 
     def test_delete_waits_for_unsubscribe_then_removes(self):
         messages = []

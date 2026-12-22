@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "kuroamescript" }],
+        "Description": "Transparent, so the wallpaper chosen in Wallora shows through",
+        "Id": "io.github.kuroamescript.wallora",
+        "License": "MIT",
+        "Name": "Wallora",
+        "Website": "https://github.com/kuroamescript/wallora"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

@@ -60,11 +60,17 @@ class OptionsTest(unittest.TestCase):
         # configs written by Wallora 0.1/0.2
         self.assertEqual(flags_to_options("--volume 40 --scaling fit --fps 60"),
                          flags_to_options("--volume=40 --scaling=fit --fps=60"))
-        self.assertEqual(normalize_flags("--silent --scaling fill --fps 60"), "--silent --scaling=fill --fps=60")
+        self.assertEqual(normalize_flags("--silent --scaling fill --fps 60"), "--silent --scaling=fill --fps=60 --disable-mouse")
         self.assertEqual(normalize_flags("--volume=40 --no-fullscreen-pause"),
-                         "--volume=40 --no-fullscreen-pause --noautomute")   # sound on: see normalize_flags
-        self.assertEqual(normalize_flags("--volume 40 --noautomute"), "--volume=40 --noautomute")
+                         "--volume=40 --no-fullscreen-pause --noautomute --disable-mouse")   # see normalize_flags
+        self.assertEqual(normalize_flags("--volume 40 --noautomute --disable-mouse"),
+                         "--volume=40 --noautomute --disable-mouse")
         self.assertEqual(flags_to_options(None), DEFAULT_OPTIONS)
+
+    def test_flags_added_by_hand_survive_saving(self):
+        saved = "--silent --scaling=fill --fps 60 --disable-mouse --layer background --clamp border"
+        self.assertEqual(options_to_flags(dict(DEFAULT_OPTIONS, sound=True), saved),
+                         "--volume=15 --scaling=fill --layer=background --clamp border")
 
 
 class DataFilesTest(unittest.TestCase):
@@ -84,6 +90,9 @@ class DataFilesTest(unittest.TestCase):
             self.assertEqual(update_seen(path, ["1", "2", "3"], 5000), {"1": 0, "2": 0, "3": 5000})
             # kept on the next start; removed IDs are dropped
             self.assertEqual(update_seen(path, ["3"], 9000), {"3": 5000})
+            # Steam library not mounted: nothing is forgotten, or everything would count as new afterwards
+            self.assertEqual(update_seen(path, [], 9500), {})
+            self.assertEqual(update_seen(path, ["3"], 9900), {"3": 5000})
 
     def test_new_for_three_days(self):
         self.assertEqual(NEW_FOR_SECONDS, 3 * 24 * 3600)
